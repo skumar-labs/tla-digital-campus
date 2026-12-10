@@ -84,6 +84,27 @@ export function futureScheduledSessionsForTeacher(
     .sort((a, b) => a.startsAtUtc.localeCompare(b.startsAtUtc));
 }
 
+/**
+ * Future scheduled classes that proposed windows would push outside the
+ * teacher's working hours. Classes already outside the current windows (booked
+ * with an admin override) are tolerated: an availability edit never blocks on,
+ * or silently alters, an override the admin already confirmed.
+ */
+export function classesLeftOutsideAvailability(
+  data: CampusData,
+  teacher: Teacher,
+  windows: AvailabilityWindowInput[],
+  now: Date,
+): ClassSession[] {
+  const proposed: Teacher = {
+    ...teacher,
+    availability: windows.map((w, i) => ({ id: `proposed-${i}`, ...w })),
+  };
+  return futureScheduledSessionsForTeacher(data, teacher.id, now).filter(
+    (s) => isWithinAvailability(teacher, s) && !isWithinAvailability(proposed, s),
+  );
+}
+
 function validateTeacherInput(
   data: CampusData,
   input: TeacherInput,
@@ -192,11 +213,7 @@ export function updateTeacher(
 
   const { availability, ...rest } = valid.value;
   const teacher: Teacher = { ...existing, ...rest, availability: toWindows(teacherId, ctx, availability) };
-  // Admin-overridden classes outside the old windows are tolerated; only
-  // classes that the change itself pushes outside availability block it.
-  const uncovered = future.filter(
-    (s) => isWithinAvailability(existing, s) && !isWithinAvailability(teacher, s),
-  );
+  const uncovered = classesLeftOutsideAvailability(data, existing, availability, ctx.now);
   if (uncovered.length > 0) {
     return fail(
       'OUTSIDE_AVAILABILITY',

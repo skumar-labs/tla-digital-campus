@@ -190,7 +190,7 @@ function SessionDetailBody({ session, onClose }: { session: ClassSession; onClos
         ) : (
           <p className="mr-auto self-center text-xs text-muted-foreground">
             {session.status === 'scheduled'
-              ? 'This class has started; the teacher records completion in Phase 3.'
+              ? 'This class has started; the teacher records attendance and notes in the Teacher Portal.'
               : 'Completed and cancelled classes cannot be changed.'}
           </p>
         )}

@@ -1,13 +1,13 @@
 # Implementation status
 
-Phase 2 (Admin portal) is implemented and verified, and is awaiting owner review. Phase 3 has not started.
+Phase 3 (Teacher Portal) is implemented and verified, and is awaiting owner review. It is **not committed**. Phase 4 has not started.
 
 | Phase | Status | Verification |
 |---|---|---|
 | 0 Plan | Done (approved 2026-12-09) | Planning only |
 | 1 Foundation | Done (committed at owner request) | typecheck, lint, format, 211 unit/UI tests, build, 7 browser tests: all passing |
-| 2 Admin | Done, awaiting review (2026-12-10) | typecheck, lint, format, 296 unit/UI tests, build, 18 browser tests: all passing (details below) |
-| 3 Teacher | Pending | Not run |
+| 2 Admin | Done (committed and pushed to `phase-2-admin` at owner request) | typecheck, lint, format, 296 unit/UI tests, build, 18 browser tests: all passing |
+| 3 Teacher | Done, awaiting review (2026-12-10) | typecheck, lint, format, 331 unit/UI tests, build, 24 browser tests: all passing (details below) |
 | 4 Student integration | Pending | Not run |
 | 5 QA | Pending | Not run |
 
@@ -17,6 +17,105 @@ Phase 2 (Admin portal) is implemented and verified, and is awaiting owner review
 npm ci
 npm run dev        # open the URL Vite prints, usually http://localhost:5173
 ```
+
+## Phase 3: Teacher Portal
+
+All teacher screens are built, and the "Soon" tag is gone from every teacher navigation item. Student screens (Phase 4) are still labelled placeholders, and none were started. The QA report is [qa/phase-3/QA_REPORT.md](qa/phase-3/QA_REPORT.md).
+
+### Routes
+| Route | What it does |
+|---|---|
+| `/teacher` | Greeting and Toronto date. Figures link to filtered views: lessons today (and completed this week), awaiting completion (`/teacher/schedule?status=awaiting`), homework to review (`/teacher/homework?status=submitted`, plus a count of overdue work) and my students. Cards: next lesson (with *View lesson* and *Student file*), awaiting completion (each with *Complete lesson*), homework to review (each with *Review*), today, coming up. Header links: *My schedule*, *Manage availability* |
+| `/teacher/schedule` | The selected teacher's lessons only. Week grid at md and up, or agenda (always on mobile, or `view=agenda`). Previous, Today and Next week. Filters for status (Upcoming, Awaiting completion, Completed, Cancelled), student and course, all kept in the URL. "Awaiting completion" lists across all weeks. Banner when lessons await completion. `?lesson=` opens lesson details; `&complete=1` opens straight on the completion form |
+| Lesson details (dialog) | Status, student link, language and level, duration, format (online lessons show a simulated room reference, never a real link), attendance and notes, a pending reschedule notice, and homework from this lesson. *Complete lesson* only when eligible; *Assign homework* for completed lessons. Teachers cannot move or cancel lessons |
+| Complete lesson (form) | Attendance (present or absent), topics covered, student-visible lesson notes, optional homework (title, instructions, due date) and optional progress (four 1–5 skill ratings showing last recorded values, performance observation, next goal). One atomic command. Errors appear after the first submit and update live as fields are fixed |
+| `/teacher/students` | Students enrolled with the teacher only. Search and filters for course, language and student status, plus a "Showing X of Y" count. Table on desktop, cards on mobile: courses with the teacher, next lesson, attendance, homework counts (to review, assigned, overdue) |
+| `/teacher/students/:studentId` | Guarded with `canViewStudent`; other students show "Student not available". Overview (status, courses, attendance with this teacher, goals), upcoming lessons, homework (Review or View), lesson history, and progress history (newest first, per-skill change arrows, average, observation, next goal). Actions: *Record progress*, *Assign homework* |
+| `/teacher/homework` | The teacher's homework only, waiting-for-review first. Search (title or student), student filter, status filter (To review, Assigned, Overdue, Reviewed). Overdue badge. `?homework=` opens details: instructions, student response, existing feedback, and for submitted work a review form (feedback plus an optional 0–100 score). `?assign=new` or `?assign=<lessonId>` opens *Assign homework* |
+| `/teacher/availability` | The admin's availability editor, reused, saving through the teacher's own command. Unsaved changes show a live preview of booked lessons that would fall outside the new hours. Also shows the current week at a glance and upcoming booked lessons |
+
+### Domain and service
+- New `src/domain/teaching.ts`, all pure:
+  - Commands: `completeSession`, `assignHomework`, `reviewHomework`, `recordProgress`, `updateOwnAvailability`.
+  - Checks: `checkCompletionEligibility`, `isHomeworkOverdue`, `validateHomeworkDraft`, `validateProgressDraft`.
+  - Read models: `teacherStudentSummaries`, `progressHistory`, `ratingChanges`.
+- `teachers.ts` exports `classesLeftOutsideAvailability`, shared by the admin and teacher availability paths and by the live preview.
+- `metrics.ts`:
+  - The teacher overview adds `nextSession`, `homeworkOverdue` and `completedThisWeek`.
+  - The student overview adds `latestLessonNotes`.
+- `campusService` adds `completeLesson`, `assignHomework`, `reviewHomework`, `recordProgress` and `updateMyAvailability`. It is still the only write path. Every new command requires the teacher persona and checks ownership.
+- Shared UI:
+  - `WeekGrid` (`components/common/WeekCalendar.tsx`) and `lib/calendar.ts`. The admin calendar now uses the same grid, and its tests are unchanged and passing.
+  - `AvailabilityEditor` gains optional `save` and `preview` props. The admin default is unchanged.
+
+### Completion rules
+- Only the lesson's teacher can complete it; anyone else gets FORBIDDEN, and the admin cannot complete it either.
+- The lesson must have started. Cancelled lessons are refused (INVALID_TRANSITION), and a second completion is refused (DUPLICATE).
+- Attendance must be present or absent. Notes must be 3–2000 characters and topics at most 300.
+- Homework is due today or later. Progress needs integer 1–5 ratings and an observation of 3–500 characters, and it is refused when the student was absent.
+- On success, in one change set:
+  - The session becomes completed.
+  - Optional homework and progress entries are created.
+  - Notifications go to the student: notes added (or marked absent), new homework, progress update. The admin is notified only on an absence.
+  - One activity entry is logged.
+- If any part fails, nothing changes.
+
+### Phase 3 decisions and assumptions
+- **Topics covered** are stored inside the existing `lessonNotes` field as "Topics covered: …" followed by the notes, so there is no schema change and the student sees them. **Performance observations** are the progress entry's note.
+- **Progress is not recorded for an absent student.**
+- **Admin notifications:** only absences and teacher availability changes notify the admin. Routine completions appear in the activity log.
+- **Scoping:** teachers see only their own lessons, homework and progress entries, including for a student shared with another teacher. Teachers cannot move or cancel lessons; that stays with the academy.
+- **Homework belongs to a lesson** (the model requires `sessionId`). Assigning from a student page asks for one of that student's non-cancelled lessons with this teacher, defaulting to the most recent completed one.
+- **Reviewing** is allowed only for submitted work. Assigned homework cannot be reviewed yet; reviewed homework cannot be re-reviewed. The score is optional and internal.
+- **Teacher availability edits** follow the admin rule: changes that would strand a booked future lesson are refused with the lessons listed, and lessons already booked with an admin override do not block an edit.
+- **Progress entries are dated** with today's Toronto date. A linked lesson must belong to the enrolment, be completed and attended, and not already have an entry.
+- **Rubric wording:** every progress screen says it is an internal 1–5 coaching rubric, not a CEFR placement or an official exam score.
+
+### Cross-portal integration
+- Teacher completion updates the admin calendar and student profile (the shared session record). The admin class dialog now says the teacher records completion in the Teacher Portal.
+- The student dashboard has a new "Latest lesson notes" card, plus the student notifications (lesson notes, homework, progress, feedback).
+- Teacher availability changes are used immediately by admin scheduling and reschedule checks (tested in the domain suite).
+
+## Phase 3 verification results (actual, 2026-12-10, Windows 10, Node 24.22.0)
+
+| Check | Command | Result |
+|---|---|---|
+| Typecheck | `npm run typecheck` | Pass, 0 errors |
+| Lint | `npm run lint` (`--max-warnings=0`) | Pass, 0 problems |
+| Format | `npm run format:check` | Pass |
+| Unit, service and UI tests | `npm run test` | **20 files, 331 tests passed** (35 new: 21 domain, 5 service, 9 UI) |
+| Build | `npm run build` | Pass. One 942.5 kB JS chunk (274.0 kB gzip); Vite warns about chunk size |
+| Browser tests | `npm run test:e2e` | **24 passed, 2 skipped** (the drawer tests run only on the mobile project, by design). 6 of the passing tests are new in `e2e/teacher.spec.ts` (3 tests × desktop 1440 and mobile 375) |
+| Screenshots | Playwright script against `vite preview` | 16 screens × 3 sizes (1440×900, 768×1024, 390×844), saved to `docs/qa/phase-3/screenshots/`. No horizontal overflow and no console errors at any size |
+
+What the tests cover:
+- **Domain:** completion (success, duplicate, future, cancelled, other teacher, admin, validation, absence rules, atomicity), homework assignment and review lifecycle, overdue detection, progress recording and duplicate links, availability changes (stranded-lesson rejection that lists Emma's Saturday class; an admin booking after a teacher's Sunday change), and scoped read models.
+- **Service:** completion with homework and progress, which persists across a store reload, and the reschedule demo session is left unchanged. Also: duplicate rejected with state unchanged, another teacher refused, admin and student personas refused, review ownership, and availability stranding refused.
+- **UI:** dashboard links and the *Complete lesson* deep link; awaiting filter; full completion form including validation and live error clearing; another teacher's lesson shows "Lesson not available"; review with a score; record progress with the change arrow; an unassigned student is hidden; availability preview lists Emma's lessons and saving is refused; completion reaches the student dashboard.
+- **Browser (desktop and mobile):** full Step 4 teacher flow, then reload persistence and the student view, with no console errors; homework review persisting across navigation; week navigation; availability blocking.
+
+Failures during development, all fixed before the final runs:
+- The first teacher browser run had 4 failures:
+  - The test expected "Toronto" in the completion dialog, which did not state the time zone. The dialog now says "(Toronto time)".
+  - A `Review` link locator also matched the "Homework to review" figure. It now uses an exact match.
+- The next 2 runs each had 2 failures (1 test on 2 projects): the test assumed which page it was on after a reload, and assumed the wrong homework filter.
+- The screenshot review found one defect: the completion form kept showing "Check the highlighted fields." after the fields were fixed. All three teacher forms now re-validate live after the first submit, and a regression assertion was added.
+
+Seed state: every test run uses fresh in-memory or fresh-browser seeds. The screenshot script ran in a throwaway browser context. No persistent demo state was changed, and the preview server was stopped afterwards.
+
+## Phase 4 readiness
+
+Ready to start once Phase 3 is reviewed:
+- **Seeds:** `hw-emma-weekend` (assigned) waits for Emma's text submission, and `ses-emma-reschedule-demo` (Saturday 12:00, Sofia's availability is 10–16) is untouched for the reschedule request.
+- **Domain pieces already in place:** `checkRescheduleProposal` and approval and decline from Phase 2, `reviewHomework` from Phase 3, `studentOverview.latestLessonNotes`, notifications that link to `/student/classes/:id`, and `progressHistory` and `ratingChanges` for the progress chart.
+
+Needed in Phase 4:
+- Student commands for `submitHomework` (assigned → submitted, own homework only) and `requestReschedule` (own session, future, inside availability, one pending request).
+- Student screens: classes and class detail (including simulated join), homework submission, the progress timeline (Recharts plus a table alternative), payments history, and notifications.
+
+Risks:
+- The single JS chunk keeps growing (942 kB). Route-level code splitting is still planned for Phase 5.
+- `teacherStudentSummaries` and the page filters compute on every render. This is fine at demo scale but not tuned for large data.
 
 ## Phase 2: Admin portal
 
@@ -256,7 +355,7 @@ Development:
 
 ## Decisions and assumptions
 All Phase 0 decisions stand:
-- Git is initialized. Commits are made only when the owner asks; Phase 1 was committed on request, and Phase 2 is **not committed**.
+- Git is initialized. Commits are made only when the owner asks. Phases 1 and 2 were committed on request (Phase 2 also pushed to `phase-2-admin`). Phase 3 is **not committed**.
 - The admin can override availability with a warning, but double-booking is always blocked.
 - Invoice status precedence is paid → overdue → partial → open.
 - Emma's completion lesson is on the previous weekday.
@@ -290,17 +389,25 @@ Phase 2:
 - **Teacher qualifications** are recorded as the languages taught plus a bio. There are no certificate or document uploads, which would need a backend.
 - **The calendar** offers week and agenda views, not a month view. The week view is the main scheduling view on desktop, and mobile always uses the agenda.
 - **The requests page** is labelled "Reschedules" in the sidebar, which says what it is about more clearly. The route stays `/admin/requests`.
-- **Teacher availability** is edited by the admin on the teacher profile in Phase 2. The teacher's own availability screen is Phase 3.
+- **Teacher availability** is edited by the admin on the teacher profile in Phase 2. The teacher's own availability screen was added in Phase 3, reusing the same editor.
 - **Test timeouts** were raised (see the verification notes). This is a test-environment setting, not a product change.
 
+Phase 3:
+- **No schema change:** topics covered are stored inside lesson notes, and observations are the progress note (see Phase 3 decisions).
+- **Teacher forms use controlled state with manual validation** rather than React Hook Form. The forms are small, conditional and mirror the domain validators. The domain re-validates every command regardless.
+- **Lesson completion lives in a dialog** opened from the schedule, dashboard or student page (deep-linkable with `?lesson=…&complete=1`), not a separate route.
+- **The schedule's "Awaiting completion" filter spans all weeks**, as a task list rather than a calendar slice.
+- **The admin calendar was refactored** to share the new week grid with the teacher schedule. Its behaviour and tests are unchanged.
+
 ## Known limitations
-- **Later-phase screens:** the teacher screens (Phase 3) and student screens (Phase 4) are still labelled placeholders. Until those are built:
-  - Students cannot submit reschedule requests from the UI. The admin queue works on the seeded requests.
-  - Teachers cannot complete classes from the UI.
-  - Steps 3 and 4 of DEMO_SCRIPT can't yet be shown end to end.
-- **Bundle size:** one 876.7 kB JS chunk (259.8 kB gzip). Route-level code splitting is planned for Phase 5.
+- **Later-phase screens:** the student screens (Phase 4) are still labelled placeholders. Until they are built:
+  - Students cannot submit reschedule requests or homework responses from the UI. The admin queue uses seeded requests, and teacher review uses Mei's seeded submission.
+  - DEMO_SCRIPT Step 3, and the student half of Step 4, can't yet be shown end to end.
+- **Teacher workflow limits:** a completed lesson cannot be edited or reopened, and reviewed feedback cannot be revised. Homework and progress entries cannot be deleted. Lesson notes are plain text.
+- **Bundle size:** one 942.5 kB JS chunk (274.0 kB gzip). Route-level code splitting is planned for Phase 5.
 - **Accessibility:** checked with jsx-a11y lint, Radix focus management, computed contrast and keyboard-operable tabs and dialogs. Unit and browser tests use accessible names and roles. A full keyboard-only walkthrough, screen-reader testing and an automated axe scan have **not** been done.
 - **Tablet (768px)** was reviewed by screenshot only. There is no automated tablet browser test.
+- **Full-page mobile screenshots** show the sticky header part-way down the page. This is an artifact of full-page capture, not a layout problem.
 - **Port 4173:** `npm run test:e2e` now fails with "port in use" if another server is on 4173. Stop it and rerun.
 - **Simulated features:** payments are records of money the academy says it received; no money moves. Reminders and notifications stay in the app.
 - Data is browser-local per device. Persona route guards are not security.
@@ -309,3 +416,4 @@ Phase 2:
 - Phase 0: planning only, nothing to run.
 - Phase 1: see "Phase 1 verification results" above (211 unit/UI tests, 7 browser tests).
 - Phase 2: see "Phase 2 verification results" above (296 unit/UI tests, 18 browser tests). An earlier full browser run during development had 6 failures (locator ambiguity and a dialog overlay); all were fixed before the final run.
+- Phase 3: see "Phase 3 verification results" above (331 unit/UI tests, 24 browser tests passed and 2 skipped by design). Development runs had test failures caused by locators and assumptions in the tests, plus one product defect (a stale validation summary); all were fixed before the final run.

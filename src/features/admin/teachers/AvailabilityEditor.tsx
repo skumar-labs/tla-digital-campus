@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DomainErrorAlert } from '@/components/common/DomainErrorAlert';
 import { useCommand } from '@/components/common/useCommand';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { createId } from '@/data/ids';
 import { teacherToInput, validateAvailabilityWindows, type AvailabilityWindowInput } from '@/domain/teachers';
 import { WEEKDAY_LABELS } from '@/domain/time';
 import type { Teacher, Weekday } from '@/domain/types';
+import type { ServiceResult } from '@/services/campusService';
 import { useCampusService } from '@/store/hooks';
 import { WEEK_ORDER, weeklyHours } from './availability';
 
@@ -29,9 +30,24 @@ function toRows(teacher: Teacher): Row[] {
  * rejected, with the affected classes listed, if a future class would fall
  * outside the new hours.
  */
-export function AvailabilityEditor({ teacher }: { teacher: Teacher }) {
+export function AvailabilityEditor({
+  teacher,
+  save,
+  preview,
+}: {
+  teacher: Teacher;
+  /** Defaults to the admin command; the Teacher Portal passes its own scoped command. */
+  save?: (windows: AvailabilityWindowInput[]) => Promise<ServiceResult<Teacher>>;
+  /** Optional live preview (e.g. affected bookings) of the unsaved windows. */
+  preview?: (windows: AvailabilityWindowInput[]) => ReactNode;
+}) {
   const service = useCampusService();
   const [rows, setRows] = useState<Row[]>(() => toRows(teacher));
+  const windows = rows.map(({ weekday, start, end }) => ({ weekday, start, end }));
+  const persist =
+    save ??
+    ((w: AvailabilityWindowInput[]) =>
+      service.updateTeacher(teacher.id, { ...teacherToInput(teacher), availability: w }));
   const { run, pending, error, clearError } = useCommand();
   const validation = validateAvailabilityWindows(rows);
   const saved = JSON.stringify(toRows(teacher).map(({ key: _k, ...w }) => w));
@@ -126,6 +142,7 @@ export function AvailabilityEditor({ teacher }: { teacher: Teacher }) {
           </ul>
         </div>
       )}
+      {dirty && validation.ok && preview?.(windows)}
       <DomainErrorAlert error={error} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -160,14 +177,7 @@ export function AvailabilityEditor({ teacher }: { teacher: Teacher }) {
           <Button
             size="sm"
             disabled={!dirty || !validation.ok || pending}
-            onClick={() =>
-              void run(() =>
-                service.updateTeacher(teacher.id, {
-                  ...teacherToInput(teacher),
-                  availability: rows.map(({ weekday, start, end }) => ({ weekday, start, end })),
-                }),
-              )
-            }
+            onClick={() => void run(() => persist(windows))}
           >
             {pending ? 'Saving…' : 'Save availability'}
           </Button>

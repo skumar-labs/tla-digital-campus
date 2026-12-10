@@ -1,9 +1,10 @@
-import { CalendarPlus, ChevronLeft, ChevronRight, MapPin, Video } from 'lucide-react';
+import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SessionList } from '@/components/common/SessionList';
 import { EmptyState } from '@/components/common/states';
+import { WeekGrid } from '@/components/common/WeekCalendar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label, NativeSelect } from '@/components/ui/input';
@@ -15,8 +16,9 @@ import {
   torontoDateOf,
   torontoRangeUtc,
 } from '@/domain/time';
-import { LANGUAGE_LABELS, LANGUAGES, type ClassSession } from '@/domain/types';
-import { formatIsoDate, formatTime } from '@/lib/format';
+import { LANGUAGE_LABELS, LANGUAGES } from '@/domain/types';
+import { groupByDay, weekDays } from '@/lib/calendar';
+import { formatIsoDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useCampusData, useNow } from '@/store/hooks';
 import { ScheduleClassDialog } from '../sessions/ScheduleClassDialog';
@@ -51,33 +53,23 @@ export function CalendarPage() {
     setParams(next, { replace: true });
   };
 
-  const days = Array.from({ length: 7 }, (_, i) => addDaysToIsoDate(weekStart, i));
-  const { sessions, byDay } = (() => {
-    const range = torontoRangeUtc(weekStart, 7);
-    const list = Object.values(data.sessions)
-      .filter((s) => {
-        const course = data.courses[s.courseId];
-        return (
-          s.startsAtUtc >= range.startUtc &&
-          s.startsAtUtc < range.endUtc &&
-          (!teacherId || s.teacherId === teacherId) &&
-          (!courseId || s.courseId === courseId) &&
-          (!language || course?.language === language) &&
-          (!status || s.status === status) &&
-          (!focusDate || torontoDateOf(s.startsAtUtc) === focusDate)
-        );
-      })
-      .sort((a, b) => a.startsAtUtc.localeCompare(b.startsAtUtc));
-    const grouped = new Map<string, ClassSession[]>();
-    for (let i = 0; i < 7; i += 1) {
-      const day = addDaysToIsoDate(weekStart, i);
-      grouped.set(
-        day,
-        list.filter((s) => torontoDateOf(s.startsAtUtc) === day),
+  const days = weekDays(weekStart);
+  const range = torontoRangeUtc(weekStart, 7);
+  const sessions = Object.values(data.sessions)
+    .filter((s) => {
+      const course = data.courses[s.courseId];
+      return (
+        s.startsAtUtc >= range.startUtc &&
+        s.startsAtUtc < range.endUtc &&
+        (!teacherId || s.teacherId === teacherId) &&
+        (!courseId || s.courseId === courseId) &&
+        (!language || course?.language === language) &&
+        (!status || s.status === status) &&
+        (!focusDate || torontoDateOf(s.startsAtUtc) === focusDate)
       );
-    }
-    return { sessions: list, byDay: grouped };
-  })();
+    })
+    .sort((a, b) => a.startsAtUtc.localeCompare(b.startsAtUtc));
+  const byDay = groupByDay(sessions, days);
 
   const teachers = Object.values(data.teachers).sort((a, b) => a.lastName.localeCompare(b.lastName));
   const courses = Object.values(data.courses)
@@ -263,73 +255,15 @@ export function CalendarPage() {
       ) : (
         <>
           <div className="md:hidden">{agenda}</div>
-          <div className="hidden grid-cols-7 gap-2 md:grid" aria-label="Week view">
-            {days.map((d) => {
-              const list = byDay.get(d) ?? [];
-              return (
-                <section key={d} aria-label={formatIsoDate(d, 'EEEE, MMMM d')} className="min-w-0">
-                  <h3
-                    className={cn(
-                      'mb-2 rounded-md px-2 py-1.5 text-center text-sm',
-                      d === today ? 'bg-forest text-primary-foreground' : 'bg-card text-foreground',
-                    )}
-                  >
-                    <span className="block text-xs uppercase tracking-wide opacity-80">
-                      {formatIsoDate(d, 'EEE')}
-                    </span>
-                    <span className="text-lg font-semibold tabular-nums">{formatIsoDate(d, 'd')}</span>
-                  </h3>
-                  <ul className="flex flex-col gap-1.5">
-                    {list.map((s) => {
-                      const course = data.courses[s.courseId];
-                      const student = data.students[s.studentId];
-                      const teacher = data.teachers[s.teacherId];
-                      return (
-                        <li key={s.id}>
-                          <button
-                            type="button"
-                            onClick={() => setSessionId(s.id)}
-                            className={cn(
-                              'w-full rounded-md border-l-4 bg-card p-2 text-left text-xs shadow-card transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
-                              s.status === 'scheduled' && 'border-forest',
-                              s.status === 'completed' && 'border-success opacity-80',
-                              s.status === 'cancelled' && 'border-danger opacity-70',
-                            )}
-                          >
-                            <span className="flex items-center gap-1 font-semibold tabular-nums">
-                              {formatTime(s.startsAtUtc)}
-                              {s.mode === 'online' ? (
-                                <Video className="size-3" aria-label="online" />
-                              ) : (
-                                <MapPin className="size-3" aria-label="in person" />
-                              )}
-                            </span>
-                            <span
-                              className={cn(
-                                'block truncate font-medium',
-                                s.status === 'cancelled' && 'line-through',
-                              )}
-                            >
-                              {course?.name}
-                            </span>
-                            <span className="block truncate text-muted-foreground">
-                              {student ? fullName(student) : ''}
-                            </span>
-                            <span className="block truncate text-muted-foreground">
-                              {teacher ? teacher.firstName : ''}
-                            </span>
-                            {s.status !== 'scheduled' && (
-                              <span className="block text-muted-foreground">{STATUS_LABELS[s.status]}</span>
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+          <WeekGrid
+            days={days}
+            byDay={byDay}
+            today={today}
+            data={data}
+            now={now}
+            showTeacher
+            onSelect={(s) => setSessionId(s.id)}
+          />
         </>
       )}
 

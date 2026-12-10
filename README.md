@@ -2,7 +2,7 @@
 
 A frontend-only demonstration of an academy management portal for Toronto Languages Academy, with three connected portals: **Admin**, **Teacher** and **Student**. All people, classes, fees and records are fictional and stored only in your browser. There is no backend, no real sign-in, and nothing is ever sent or charged. **This is not a production system.**
 
-Build status: **Phase 2 (Admin portal) is complete and awaiting review.** The admin can manage students, teachers and availability, courses, enrolments, the class calendar, reschedule requests, invoices and payments. Teacher and student screens planned for Phases 3 and 4 are clearly marked "Not built yet" in the app. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Build status: **Phase 3 (Teacher Portal) is complete and awaiting review.** The Admin portal (Phase 2) and the Teacher Portal are built. Student screens planned for Phase 4 are clearly marked "Not built yet" in the app. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## Requirements
 
@@ -39,6 +39,7 @@ To try the production build: `npm run build`, then `npm run preview`.
 - **Reset**: go to Admin → _Demo settings_ → _Reset demo data_ and confirm. This replaces all records (including activity and notifications) with fresh fictional data generated around today's date, and returns the personas to their defaults. Reset before every walkthrough.
 - **Stale data**: sample data is generated around the day it was created. If it is more than 2 days old, a banner suggests a reset. Data is never reset automatically.
 - **Admin portal**: the overview's quick actions and figures lead to each task. Every change (a new student, an enrolment, a booked or cancelled class, an approved request, a payment) is visible straight away in the affected teacher's and student's overviews. Conflicting bookings are blocked. Booking outside a teacher's working hours needs an explicit override. Payment reminders are simulated: nothing is sent.
+- **Teacher Portal**: the overview shows the next lesson and the work waiting: lessons to complete and homework to review. Completing a lesson records attendance, topics, notes and optional homework and progress (an internal 1–5 rubric, not an exam score) in one step. A lesson can't be completed twice, before it starts, or by another teacher. Teachers can also review homework, record progress, browse their own students only, and edit their weekly hours. Changes that would leave a booked lesson outside those hours are refused, with the lessons listed. Teachers cannot move or cancel lessons. Online lessons show a simulated room reference, never a real meeting link.
 - **Main demo journey**: Emma Wilson (student) and Sofia Martinez (teacher), Spanish Fluency A1. See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
 ## Project layout
