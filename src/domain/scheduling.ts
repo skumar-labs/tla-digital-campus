@@ -76,6 +76,14 @@ export function describeSessionTime(slot: Slot): string {
   return `${formatToronto(slot.startsAtUtc, 'EEE MMM d, h:mm a')}–${formatToronto(slot.endsAtUtc, 'h:mm a')}`;
 }
 
+/** "Spanish Fluency A1 · Emma Wilson · Sat Dec 12, 12:00 PM–1:00 PM" for error details. */
+export function sessionLabel(data: CampusData, session: ClassSession): string {
+  const course = data.courses[session.courseId]?.name ?? 'Class';
+  const student = data.students[session.studentId];
+  const who = student ? ` · ${student.firstName} ${student.lastName}` : '';
+  return `${course}${who} · ${describeSessionTime(session)}`;
+}
+
 export interface SlotCheckInput extends SlotParticipants {
   courseId: string;
   enrolmentId: string;

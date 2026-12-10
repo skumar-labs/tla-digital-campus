@@ -4,6 +4,7 @@ import { fullName } from '@/domain/names';
 import type { CampusData, ClassSession } from '@/domain/types';
 import { formatToronto } from '@/domain/time';
 import { formatTime } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { EmptyState } from './states';
 
 export function SessionStatusBadge({ session, now }: { session: ClassSession; now: Date }) {
@@ -25,6 +26,7 @@ export function SessionList({
   show,
   emptyTitle,
   emptyDescription,
+  onSelect,
 }: {
   sessions: ClassSession[];
   data: CampusData;
@@ -32,6 +34,8 @@ export function SessionList({
   show: 'student' | 'teacher' | 'both';
   emptyTitle: string;
   emptyDescription?: string;
+  /** Makes each row open the class (e.g. a details dialog). */
+  onSelect?: (session: ClassSession) => void;
 }) {
   if (sessions.length === 0) return <EmptyState title={emptyTitle} description={emptyDescription} />;
   return (
@@ -47,7 +51,14 @@ export function SessionList({
           .filter(Boolean)
           .join(' ');
         return (
-          <li key={s.id} className="flex items-start gap-3 px-4 py-3 sm:items-center sm:gap-4 sm:px-5">
+          <li
+            key={s.id}
+            className={cn(
+              'relative flex items-start gap-3 px-4 py-3 sm:items-center sm:gap-4 sm:px-5',
+              onSelect &&
+                'transition-colors hover:bg-muted/40 has-[:focus-visible]:bg-muted/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring',
+            )}
+          >
             <div className="w-12 shrink-0 text-center sm:w-14">
               <div className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
                 {formatToronto(s.startsAtUtc, 'EEE')}
@@ -57,7 +68,20 @@ export function SessionList({
               </div>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-medium sm:truncate">{course?.name ?? 'Unknown course'}</div>
+              <div className="font-medium sm:truncate">
+                {onSelect ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelect(s)}
+                    aria-label={`${course?.name ?? 'Unknown course'}: open class details`}
+                    className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                  >
+                    {course?.name ?? 'Unknown course'}
+                  </button>
+                ) : (
+                  (course?.name ?? 'Unknown course')
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                 <span className="tabular-nums">
                   {formatTime(s.startsAtUtc)}–{formatTime(s.endsAtUtc)}

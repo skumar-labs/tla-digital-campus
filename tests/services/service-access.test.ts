@@ -106,7 +106,13 @@ describe('campusService', () => {
     const clock = fixedClock();
     const campusStore = createCampusStore({ clock, storage });
     const personaStore = createPersonaStore(storage);
-    return { campusStore, personaStore, service: createCampusService({ campusStore, personaStore, clock }) };
+    return {
+      storage,
+      clock,
+      campusStore,
+      personaStore,
+      service: createCampusService({ campusStore, personaStore, clock }),
+    };
   }
 
   it('refuses commands until a persona is chosen', async () => {
@@ -125,6 +131,65 @@ describe('campusService', () => {
     const all = Object.values(campusStore.getState().data.notifications);
     expect(all.filter((n) => n.recipientId === 'tch-sofia-martinez').every((n) => n.readAtUtc)).toBe(true);
     expect(all.some((n) => n.audienceRole === 'admin' && !n.readAtUtc)).toBe(true);
+  });
+
+  it('admin enrolment is applied atomically and persisted', async () => {
+    const env = setup();
+    const { service, personaStore, campusStore } = env;
+    personaStore.getState().setRole('admin');
+    const before = campusStore.getState().data;
+    const failed = await service.createEnrolment({
+      studentId: 'stu-liam-obrien',
+      courseId: 'crs-es-a2',
+      teacherId: 'tch-sofia-martinez',
+      startDate: '2026-12-12',
+      agreedFeeCents: 48_000,
+      schedule: {
+        startDate: '2026-12-12',
+        time: '12:00',
+        count: 3,
+        mode: 'online',
+        allowOutsideAvailability: false,
+      },
+      invoice: { dueDate: '2026-12-28', description: 'First block' },
+    });
+    expect(failed).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+    expect(campusStore.getState().data).toBe(before);
+
+    const created = await service.createEnrolment({
+      studentId: 'stu-liam-obrien',
+      courseId: 'crs-es-a2',
+      teacherId: 'tch-sofia-martinez',
+      startDate: '2026-12-14',
+      agreedFeeCents: 48_000,
+      schedule: {
+        startDate: '2026-12-14',
+        time: '10:00',
+        count: 3,
+        mode: 'online',
+        allowOutsideAvailability: false,
+      },
+      invoice: null,
+    });
+    expect(created.ok).toBe(true);
+    const data = campusStore.getState().data;
+    expect(Object.keys(data.sessions).length).toBe(Object.keys(before.sessions).length + 3);
+    // A fresh store over the same storage sees the committed enrolment (refresh).
+    const reloaded = createCampusStore({ clock: env.clock, storage: env.storage });
+    expect(Object.keys(reloaded.getState().data.enrolments)).toHaveLength(
+      Object.keys(data.enrolments).length,
+    );
+  });
+
+  it('rejects admin commands from a teacher persona', async () => {
+    const { service, personaStore, campusStore } = setup();
+    personaStore.getState().setTeacher('tch-sofia-martinez');
+    const before = campusStore.getState().data;
+    expect(await service.sendPaymentReminder('inv-diego-pte')).toMatchObject({
+      ok: false,
+      error: { code: 'FORBIDDEN' },
+    });
+    expect(campusStore.getState().data).toBe(before);
   });
 
   it('does not change state when a command fails', async () => {

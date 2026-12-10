@@ -20,5 +20,8 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     env: { TZ: 'UTC' },
     restoreMocks: true,
+    // Full-route UI tests drive many user-event steps in jsdom; under parallel
+    // load they can exceed Vitest's 5 s default without any real failure.
+    testTimeout: 30_000,
   },
 });

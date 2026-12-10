@@ -44,6 +44,11 @@ export function mergeChangeSets(...sets: ChangeSet[]): ChangeSet {
   return merged as ChangeSet;
 }
 
+/** Admin-only commands. A demo ownership check, not authorization. */
+export function isAdmin(ctx: CommandContext): boolean {
+  return ctx.actor.role === 'admin';
+}
+
 export function nowIso(ctx: CommandContext): IsoInstant {
   return ctx.now.toISOString();
 }

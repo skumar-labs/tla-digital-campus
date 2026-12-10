@@ -3,7 +3,17 @@ import type { RouteObject } from 'react-router';
 import { PlannedScreen } from '@/components/common/PlannedScreen';
 import type { Role } from '@/domain/types';
 import { AdminDashboard } from '@/features/admin/AdminDashboard';
+import { CalendarPage } from '@/features/admin/calendar/CalendarPage';
+import { CoursesPage } from '@/features/admin/courses/CoursesPage';
+import { EnrolPage } from '@/features/admin/enrol/EnrolPage';
+import { PaymentsPage } from '@/features/admin/payments/PaymentsPage';
+import { RequestsPage } from '@/features/admin/requests/RequestsPage';
 import { SettingsPage } from '@/features/admin/SettingsPage';
+import { NewStudentPage } from '@/features/admin/students/NewStudentPage';
+import { StudentProfilePage } from '@/features/admin/students/StudentProfilePage';
+import { StudentsPage } from '@/features/admin/students/StudentsPage';
+import { TeacherProfilePage } from '@/features/admin/teachers/TeacherProfilePage';
+import { TeachersPage } from '@/features/admin/teachers/TeachersPage';
 import { NotFoundPage } from '@/features/shared/NotFoundPage';
 import { NotificationsPage } from '@/features/shared/NotificationsPage';
 import { StudentDashboard } from '@/features/student/StudentDashboard';
@@ -16,6 +26,16 @@ import { RouteError } from './RouteError';
 /** Screens built so far. Every other navigation entry renders a labelled placeholder. */
 const SCREENS: Record<string, ReactNode> = {
   '/admin': <AdminDashboard />,
+  '/admin/students': <StudentsPage />,
+  '/admin/students/new': <NewStudentPage />,
+  '/admin/students/:studentId': <StudentProfilePage />,
+  '/admin/teachers': <TeachersPage />,
+  '/admin/teachers/:teacherId': <TeacherProfilePage />,
+  '/admin/courses': <CoursesPage />,
+  '/admin/calendar': <CalendarPage />,
+  '/admin/requests': <RequestsPage />,
+  '/admin/payments': <PaymentsPage />,
+  '/admin/enrol': <EnrolPage />,
   '/admin/settings': <SettingsPage />,
   '/admin/notifications': <NotificationsPage />,
   '/teacher': <TeacherDashboard />,
