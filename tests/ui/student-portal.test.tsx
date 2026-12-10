@@ -164,6 +164,11 @@ describe('Student Portal', () => {
     expect(await screen.findByRole('heading', { name: 'My progress', level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/not a CEFR level or an official exam result/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Speaking: 3 out of 5' })).toBeInTheDocument();
+    // The chart is code-split; once loaded each panel carries a text summary for screen readers.
+    const summaries = await screen.findAllByText(/^\. 3 assessments: /, {}, { timeout: 10_000 });
+    const speaking = summaries.find((s) => s.closest('figure')?.textContent?.startsWith('Speaking'));
+    expect(speaking).toHaveTextContent(/2 out of 5 on November 26, 3 out of 5 on December 3/);
+    expect(summaries).toHaveLength(4); // one per skill
     await user.click(screen.getByText('Show the data as a table'));
     const table = screen.getByRole('table', { name: /skill ratings by assessment date/i });
     expect(within(table).getAllByRole('row')).toHaveLength(4); // header + 3 assessments

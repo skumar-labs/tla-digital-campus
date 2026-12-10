@@ -15,6 +15,7 @@ export function NotFoundPage() {
         <EmptyState
           icon={Compass}
           title="Page not found"
+          titleAs="h1"
           description="This address doesn’t match any screen in the demo."
           action={
             <Button asChild>

@@ -17,6 +17,7 @@ export function RouteError() {
       <Card className="w-full">
         <ErrorState
           title="This screen could not be displayed"
+          titleAs="h1"
           description={
             <>
               The demo hit an unexpected error: <span className="font-mono text-xs">{detail}</span>. Your data

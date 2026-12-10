@@ -20,16 +20,13 @@ import { matchPath } from 'react-router';
 import type { Role } from '@/domain/types';
 
 /**
- * Single source of truth for portal navigation, page titles and build
- * status. `phase` marks screens that are placeholders until that build phase;
- * placeholders say so explicitly and contain no inactive controls.
+ * Single source of truth for portal navigation and page titles. Each entry's
+ * screen is registered in `screens.ts`.
  */
 export interface NavItem {
   path: string;
   label: string;
   icon: LucideIcon;
-  /** Phase that delivers the full screen; undefined = available now. */
-  phase?: 2 | 3 | 4;
   summary: string;
   /** Hidden from the sidebar (detail screens, or reached from the top bar). */
   hidden?: boolean;

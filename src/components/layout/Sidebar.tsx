@@ -33,14 +33,6 @@ export function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () =
               />
               <item.icon className="size-4 shrink-0" aria-hidden />
               <span className="flex-1 truncate">{item.label}</span>
-              {item.phase && (
-                <span
-                  className="rounded px-1.5 text-[0.6875rem] text-sidebar-muted"
-                  title={`Planned for Phase ${item.phase}`}
-                >
-                  Soon
-                </span>
-              )}
             </>
           )}
         </NavLink>

@@ -104,7 +104,11 @@ export function NotificationsPage() {
                         <Link
                           to={n.link}
                           onClick={() => {
-                            if (unread) void service.markNotificationRead(n.id);
+                            // Opening marks it read quietly; only a failure is worth a message.
+                            if (!unread) return;
+                            void service.markNotificationRead(n.id).then((result) => {
+                              if (!result.ok) toast.error(result.error.message);
+                            });
                           }}
                           className="font-medium text-forest underline-offset-4 hover:underline"
                         >

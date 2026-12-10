@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NAVIGATION, ROLE_HOME } from '@/app/navigation';
+import { SCREEN_BY_PATH } from '@/app/screens';
 import { createSeed } from '@/data/seed';
 import type { Role } from '@/domain/types';
 import { fixedClock, memoryStorage } from '../helpers';
@@ -30,6 +31,26 @@ describe('welcome and persona entry', () => {
     );
   });
 
+  it('points presenters to the demo journey and offers a confirmed reset', async () => {
+    const { user, campusStore } = renderApp({ role: 'admin' });
+    const journey = screen.getByRole('region', { name: 'Suggested demo journey' });
+    expect(journey).toHaveTextContent('Emma Wilson');
+    expect(journey).toHaveTextContent('Sofia Martinez');
+    expect(screen.getByRole('option', { name: 'Sofia Martinez (demo journey)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Emma Wilson (demo journey)' })).toBeInTheDocument();
+
+    // Change something, then reset from the welcome page (confirmation required).
+    const before = campusStore.getState().data;
+    campusStore.getState().replaceData({ ...before, notifications: {} });
+    expect(Object.keys(campusStore.getState().data.notifications)).toHaveLength(0);
+    await user.click(within(journey).getByRole('button', { name: /reset demo data/i }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Reset all demo data?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Reset demo data' }));
+    await waitFor(() =>
+      expect(Object.keys(campusStore.getState().data.notifications).length).toBeGreaterThan(0),
+    );
+  });
+
   it('enters the teacher portal for the chosen teacher', async () => {
     const { user, router } = renderApp();
     await user.selectOptions(screen.getByLabelText('Teacher'), 'tch-daniel-okafor');
@@ -53,7 +74,7 @@ describe('route guards (demo navigation aid)', () => {
 
   it('shows a not-found page for unknown addresses', async () => {
     renderApp({ path: '/nowhere', role: 'student' });
-    expect(await screen.findByText('Page not found')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Page not found', level: 1 })).toBeInTheDocument();
   });
 });
 
@@ -78,9 +99,9 @@ describe('navigation', () => {
     expect(screen.queryByText(/could not be displayed/i)).not.toBeInTheDocument();
   });
 
-  it('every portal module is built (no placeholders or Soon tags)', () => {
+  it('every navigation entry has a built screen (no placeholders)', () => {
     for (const items of Object.values(NAVIGATION))
-      for (const item of items) expect(item.phase).toBeUndefined();
+      for (const item of items) expect(SCREEN_BY_PATH[item.path], item.path).toBeDefined();
   });
 
   it('opens a real screen from the sidebar and highlights the active item', async () => {
@@ -107,6 +128,16 @@ describe('navigation', () => {
 });
 
 describe('persona switcher', () => {
+  it('marks the demo-journey personas in the switcher', async () => {
+    const { user } = renderApp({ path: '/admin', role: 'admin' });
+    await user.click(await screen.findByRole('button', { name: /demo persona: academy admin/i }));
+    expect(
+      await screen.findByRole('menuitemradio', { name: /sofia martinez.*demo journey/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: /emma wilson.*demo journey/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: /^daniel okafor$/i })).toBeInTheDocument();
+  });
+
   it('switches from admin to a student without changing demo data', async () => {
     const { user, router, campusStore } = renderApp({ path: '/admin', role: 'admin' });
     const before = campusStore.getState().data;

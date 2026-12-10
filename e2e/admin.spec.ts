@@ -23,6 +23,10 @@ async function switchPersona(page: Page, name: RegExp) {
   await page.getByRole('menuitemradio', { name }).click();
 }
 
+// These workflows switch personas and load 20+ pages each; they take 15–25 s on an idle
+// machine. The default 30 s budget proved too tight on a busy one (see the Phase 5 QA report).
+test.describe.configure({ timeout: 90_000 });
+
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: FIXED_NOW });
 });
@@ -156,6 +160,23 @@ test('admin screens have no horizontal overflow', async ({ page }) => {
     expect(overflow, `${path} overflows horizontally`).toBeLessThanOrEqual(0);
   }
 });
+
+// Phase 5 regression: the payments table was clipped inside its scroll area on laptop widths.
+for (const width of [1280, 1440]) {
+  test(`payments table fits without inner scrolling at ${width}px`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Desktop widths only; phones use the card list');
+    await page.setViewportSize({ width, height: 900 });
+    await enterAdmin(page);
+    await page.goto('/admin/payments');
+    const table = page.getByRole('table');
+    await expect(table).toBeVisible();
+    const clipped = await table.evaluate((el) => {
+      const scroller = el.parentElement!;
+      return scroller.scrollWidth - scroller.clientWidth;
+    });
+    expect(clipped, 'hidden table width in px').toBeLessThanOrEqual(1);
+  });
+}
 
 test('mobile: navigate to Students from the drawer and register with validation', async ({
   page,

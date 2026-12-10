@@ -120,10 +120,10 @@ export function PaymentsPage() {
     .filter((s) => s !== undefined)
     .sort((a, b) => a.lastName.localeCompare(b.lastName));
 
-  const invoiceActions = (invoice: Invoice) => {
+  const invoiceActions = (invoice: Invoice, className?: string) => {
     const balance = invoiceBalanceCents(data, invoice);
     return (
-      <div className="flex flex-wrap justify-end gap-1">
+      <div className={cn('flex flex-wrap justify-end gap-1', className)}>
         <Button
           variant="ghost"
           size="sm"
@@ -145,7 +145,7 @@ export function PaymentsPage() {
             <Button
               variant="ghost"
               size="sm"
-              aria-label={`Send reminder for ${invoice.reference}`}
+              aria-label={`Remind about ${invoice.reference}`}
               onClick={() => setReminding(invoice)}
             >
               <BellRing aria-hidden />
@@ -335,7 +335,7 @@ export function PaymentsPage() {
                           <TableCell>
                             <InvoiceStatusBadge status={s} partiallyPaid={isPartiallyPaid(data, invoice)} />
                           </TableCell>
-                          <TableCell>{invoiceActions(invoice)}</TableCell>
+                          <TableCell>{invoiceActions(invoice, 'min-[1440px]:flex-nowrap')}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

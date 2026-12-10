@@ -1,8 +1,9 @@
 import { LineChart as LineChartIcon } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SessionList } from '@/components/common/SessionList';
-import { EmptyState } from '@/components/common/states';
+import { EmptyState, LoadingState } from '@/components/common/states';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label, NativeSelect } from '@/components/ui/input';
 import { studentLearningSummary } from '@/domain/learning';
@@ -13,7 +14,11 @@ import { formatIsoDate } from '@/lib/format';
 import { ProgressHistory } from '@/features/teacher/progress/ProgressComponents';
 import { useCampusData, useNow, usePersona } from '@/store/hooks';
 import { STUDENT_RUBRIC_NOTE } from '../copy';
-import { SkillTrendCharts } from './SkillTrendCharts';
+
+// The charting library is large; load it only when there is a trend to draw.
+const SkillTrendCharts = lazy(() =>
+  import('./SkillTrendCharts').then((m) => ({ default: m.SkillTrendCharts })),
+);
 
 /** The student's own teacher assessments, courses, goals and attendance. Nothing is estimated. */
 export function StudentProgressPage() {
@@ -104,25 +109,25 @@ export function StudentProgressPage() {
                 {SKILLS.map((skill) => {
                   const value = latest.ratings[skill];
                   return (
-                    <div key={skill}>
-                      <div className="flex items-baseline justify-between text-sm">
-                        <dt className="font-medium">{SKILL_LABELS[skill]}</dt>
-                        <dd className="tabular-nums text-muted-foreground">
-                          {RATING_LABELS[value] ?? `${value}`}
-                        </dd>
-                      </div>
-                      <div
-                        className="mt-1 flex gap-1"
-                        role="img"
-                        aria-label={`${SKILL_LABELS[skill]}: ${value} out of 5`}
-                      >
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <span
-                            key={n}
-                            className={`h-2 flex-1 rounded-full ${n <= value ? 'bg-forest' : 'bg-muted'}`}
-                          />
-                        ))}
-                      </div>
+                    <div key={skill} className="grid grid-cols-[1fr_auto] items-baseline text-sm">
+                      <dt className="font-medium">{SKILL_LABELS[skill]}</dt>
+                      <dd className="tabular-nums text-muted-foreground">
+                        {RATING_LABELS[value] ?? `${value}`}
+                      </dd>
+                      <dd className="col-span-2 mt-1">
+                        <div
+                          className="flex gap-1"
+                          role="img"
+                          aria-label={`${SKILL_LABELS[skill]}: ${value} out of 5`}
+                        >
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <span
+                              key={n}
+                              className={`h-2 flex-1 rounded-full ${n <= value ? 'bg-forest' : 'bg-muted'}`}
+                            />
+                          ))}
+                        </div>
+                      </dd>
                     </div>
                   );
                 })}
@@ -183,7 +188,9 @@ export function StudentProgressPage() {
               </p>
             ) : (
               <>
-                <SkillTrendCharts entries={entries} />
+                <Suspense fallback={<LoadingState rows={2} label="Loading skill charts" />}>
+                  <SkillTrendCharts entries={entries} />
+                </Suspense>
                 <details className="text-sm">
                   <summary className="cursor-pointer font-medium text-forest">
                     Show the data as a table

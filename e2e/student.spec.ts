@@ -23,6 +23,10 @@ async function switchPersona(page: Page, name: RegExp) {
   await page.getByRole('menuitemradio', { name }).click();
 }
 
+// These workflows switch personas and load 20+ pages each; they take 15–25 s on an idle
+// machine. The default 30 s budget proved too tight on a busy one (see the Phase 5 QA report).
+test.describe.configure({ timeout: 90_000 });
+
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: FIXED_NOW });
 });
