@@ -48,3 +48,16 @@ export function useCampusService(): CampusService {
 export function useClock(): SeedClock {
   return useCampusContext().clock;
 }
+
+/**
+ * Current instant from the injected clock, kept referentially stable within
+ * a minute so it can be a memo dependency. Updates on the next render after
+ * the minute changes (screens re-render on any data change).
+ */
+export function useNow(): Date {
+  const clock = useCampusContext().clock;
+  const current = clock.now();
+  const minute = Math.floor(current.getTime() / 60_000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by minute on purpose
+  return useMemo(() => current, [minute]);
+}

@@ -2,7 +2,7 @@
 
 A frontend-only demonstration of an academy management portal for Toronto Languages Academy, with three connected portals: **Admin**, **Teacher** and **Student**. All people, classes, fees and records are fictional and stored only in your browser. There is no backend, no real sign-in, and nothing is ever sent or charged. **This is not a production system.**
 
-Build status: **Phase 1 (foundation) is complete.** Screens planned for later phases are clearly marked "Not built yet" in the app. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Build status: **Phase 2 (Admin portal) is complete and awaiting review.** The admin can manage students, teachers and availability, courses, enrolments, the class calendar, reschedule requests, invoices and payments. Teacher and student screens planned for Phases 3 and 4 are clearly marked "Not built yet" in the app. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## Requirements
 
@@ -20,24 +20,25 @@ To try the production build: `npm run build`, then `npm run preview`.
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Development server with hot reload |
-| `npm run build` | Type-checks, then builds to `dist/` |
-| `npm run preview` | Serves the built `dist/` folder |
-| `npm run typecheck` | Strict TypeScript check (`tsc -b`) |
-| `npm run lint` | ESLint, including accessibility rules; fails on any warning |
-| `npm run format` / `format:check` | Prettier write / check |
-| `npm run test` | Unit, store and UI tests (Vitest + jsdom). Runs with the host time zone forced to UTC |
-| `npm run test:e2e` | Browser tests (Playwright, Chromium) at 1440px and 375px. Builds and serves the app automatically. Stop any other server on port 4173 first, or it will be reused instead |
+| Command                           | What it does                                                                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Development server with hot reload                                                                                                                                                        |
+| `npm run build`                   | Type-checks, then builds to `dist/`                                                                                                                                                       |
+| `npm run preview`                 | Serves the built `dist/` folder                                                                                                                                                           |
+| `npm run typecheck`               | Strict TypeScript check (`tsc -b`)                                                                                                                                                        |
+| `npm run lint`                    | ESLint, including accessibility rules; fails on any warning                                                                                                                               |
+| `npm run format` / `format:check` | Prettier write / check                                                                                                                                                                    |
+| `npm run test`                    | Unit, store and UI tests (Vitest + jsdom). Runs with the host time zone forced to UTC                                                                                                     |
+| `npm run test:e2e`                | Browser tests (Playwright, Chromium) at 1440px and 375px. Builds and serves the current code on port 4173. If that port is already in use, the run fails rather than testing an old build |
 
 ## Using the demo
 
 - **Choose a persona** on the welcome page: Admin, a teacher, or a student.
 - **Switch persona at any time** from the avatar menu at the top right. You can switch between the admin, any teacher and any student. All data is kept, and you land on that persona's overview. This is a presentation device, not authentication.
 - **Demo label**: a "Demo environment" badge is always visible.
-- **Reset**: go to Admin → *Demo settings* → *Reset demo data* and confirm. This replaces all records (including activity and notifications) with fresh fictional data generated around today's date, and returns the personas to their defaults. Reset before every walkthrough.
+- **Reset**: go to Admin → _Demo settings_ → _Reset demo data_ and confirm. This replaces all records (including activity and notifications) with fresh fictional data generated around today's date, and returns the personas to their defaults. Reset before every walkthrough.
 - **Stale data**: sample data is generated around the day it was created. If it is more than 2 days old, a banner suggests a reset. Data is never reset automatically.
+- **Admin portal**: the overview's quick actions and figures lead to each task. Every change (a new student, an enrolment, a booked or cancelled class, an approved request, a payment) is visible straight away in the affected teacher's and student's overviews. Conflicting bookings are blocked. Booking outside a teacher's working hours needs an explicit override. Payment reminders are simulated: nothing is sent.
 - **Main demo journey**: Emma Wilson (student) and Sofia Martinez (teacher), Spanish Fluency A1. See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
 ## Project layout

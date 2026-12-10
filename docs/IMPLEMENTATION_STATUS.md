@@ -1,12 +1,12 @@
 # Implementation status
 
-Phase 1 (foundation) is implemented and verified, and awaiting review. Phase 2 has not started.
+Phase 2 (Admin portal) is implemented and verified, and is awaiting owner review. Phase 3 has not started.
 
 | Phase | Status | Verification |
 |---|---|---|
 | 0 Plan | Done (approved 2026-12-09) | Planning only |
-| 1 Foundation | Done, awaiting review (2026-12-09) | typecheck, lint, format, 211 unit/UI tests, build, 7 browser tests: all passing (details below) |
-| 2 Admin | Pending | Not run |
+| 1 Foundation | Done (committed at owner request) | typecheck, lint, format, 211 unit/UI tests, build, 7 browser tests: all passing |
+| 2 Admin | Done, awaiting review (2026-12-10) | typecheck, lint, format, 296 unit/UI tests, build, 18 browser tests: all passing (details below) |
 | 3 Teacher | Pending | Not run |
 | 4 Student integration | Pending | Not run |
 | 5 QA | Pending | Not run |
@@ -17,6 +17,51 @@ Phase 1 (foundation) is implemented and verified, and awaiting review. Phase 2 h
 npm ci
 npm run dev        # open the URL Vite prints, usually http://localhost:5173
 ```
+
+## Phase 2: Admin portal
+
+All admin screens are built, and the "Soon" tag is gone from every admin navigation item. Teacher and student screens planned for Phases 3 and 4 are still labelled placeholders. No Phase 3 or 4 screens were started.
+
+### Routes
+| Route | What it does |
+|---|---|
+| `/admin` | Founder greeting, 6 quick actions (Register student, Create enrolment, Schedule class, Review requests, Create invoice, Record payment) and 6 derived figures, each linking to a pre-filtered list. A "Needs attention" card lists pending reschedules and overdue invoices. Next 5 classes open a class-details dialog. Also shows enrolments by language and recent activity |
+| `/admin/students` | Directory with search and filters for status, language and course, plus sorting, all kept in the URL. Shows a "Showing X of Y" count, a table at md and up and cards on mobile, and an empty state with "Clear filters" |
+| `/admin/students/new` | Registration form (React Hook Form + Zod) with inline errors and duplicate-e-mail rejection, both live and from the domain. `?returnTo=enrol` continues straight into the enrolment wizard |
+| `/admin/students/:studentId` | Profile showing upcoming classes, attendance, homework and balance. Sections for enrolments, upcoming and previous classes (each opens the class dialog), goals, progress, homework, invoices and payments. Actions: Edit profile, New enrolment, Schedule class, Create invoice, and "Record payment" for each unpaid invoice |
+| `/admin/enrol` | 6-step wizard: student → course (grouped by language) → qualified teacher → terms (start date, agreed fee in CAD, optional invoice with a due date) → schedule (first date and time, weekly repeat of 1–8, format, live conflict preview) → review. The review dry-runs the real command, then "Confirm enrolment" commits the enrolment, its classes and any invoice in one atomic update |
+| `/admin/teachers` | Card directory with search and filters for language and status. "Add teacher" dialog; new teachers get default weekday availability of 09:00–17:00 |
+| `/admin/teachers/:teacherId` | Workload figures, availability editor (add or remove windows, live overlap validation, weekly hours, Discard or Save), upcoming classes, assigned students, and an edit dialog |
+| `/admin/courses` | Filters for language and status (default Active), add and edit dialogs, and Archive or Restore with a confirmation |
+| `/admin/calendar` | Week grid (at md and up) or agenda view (mobile, or `view=agenda`), with Previous, Today and Next. Filters for teacher, language, course and status; state is kept in the URL. Includes "Schedule class". Selecting a class opens details, where you can edit or reschedule it (with a live conflict check and an optional availability override) or cancel it (reason required, confirmation required) |
+| `/admin/requests` | Keyboard-navigable tabs (Pending, Approved, Declined, All) with counts. Each pending request shows a live validity check. Approve takes an optional note and an availability override; Decline requires a reason |
+| `/admin/payments` | Fee summary (collected this month, outstanding, overdue). Invoices tab with search and filters for status (including "unpaid") and student, plus a payment history tab. Invoice details via `?invoice=`. Create invoice, Record payment (partial or full, duplicate-safe), and a simulated reminder with confirmation that clearly states nothing is sent |
+
+### Domain commands added (pure; the service applies their ChangeSet atomically)
+- `students.ts`: `createStudent`, `updateStudent`.
+- `teachers.ts`: `createTeacher`, `updateTeacher` (profile, status and availability), `validateAvailabilityWindows`.
+- `courses.ts`: `createCourse`, `updateCourse`, `setCourseArchived`.
+- `enrolment.ts`: `validateEnrolmentChoice`, `createEnrolment` (the enrolment plus optional classes and an optional invoice).
+- `sessions.ts`: `planSessions` (dry-run preview), `scheduleSessions`, `rescheduleSessionByAdmin`, `cancelSession`.
+- `reschedule.ts`: `checkRescheduleProposal`, `approveRescheduleRequest`, `declineRescheduleRequest`.
+- `billing.ts`: `nextInvoiceReference`, `createInvoice`, `recordPayment`, `sendPaymentReminder` (simulated).
+
+`campusService` wraps each of these. It is still the only write path, and every command checks that the acting persona is the admin. Screens preview outcomes by running the same pure command against the current state without applying it, so what the preview shows is exactly what will be booked.
+
+Shared UI added: `Field`, `DomainErrorAlert`, `useCommand` (blocks double submits, shows success and error toasts, inline errors), `StatusBadges`, `fieldAria`, and clickable `SessionList` rows. The schedule controls and preview are shared by the wizard, the "Schedule class" dialog and the class-details dialog.
+
+### Phase 2 decisions and assumptions
+- **No price list:** the spec defines none, so the fee is agreed per enrolment in the wizard, and invoices are created only when requested (in the wizard or with "Create invoice").
+- **Teacher qualifications** are represented by the languages they teach plus a free-text bio.
+- **Student status** cannot leave "active" while the student still has future scheduled classes. The error lists those classes.
+- **Teacher changes** that would strand future classes are rejected, with the affected classes listed. This covers deactivating a teacher, dropping a language that an upcoming class needs, and narrowing availability so that it no longer covers a class. Classes already booked with an admin override do not block an availability edit.
+- **Course edits:** the language is locked once any enrolment exists. The duration is locked, and a format that upcoming classes use cannot be removed, while future classes are scheduled. Archiving hides a course from new enrolments only. Existing enrolments and classes are kept, and the confirmation says how many are affected.
+- **Admin moves a class directly:** any pending request for that class is declined automatically, with a note.
+- **Approving one request** declines any other pending request for the same class.
+- **Cancelling a class** auto-declines its pending requests, as decided in Phase 0. A reason is required.
+- **Started, completed or cancelled classes** cannot be moved or cancelled.
+- **The availability override** is an explicit checkbox. It never permits a double-booking.
+- **Reminders** only add an activity entry and an in-app notification tagged "Simulated · not sent". Nothing leaves the browser.
 
 ## Phase 1: what was built
 
@@ -84,7 +129,66 @@ Placeholder items show a quiet "Soon" tag in the sidebar.
   - For the admin queue: Arjun's pending request, which stays approvable.
 - Tests prove the seed has no double-booking, every class sits inside its teacher's availability with the right duration and mode, and every reference resolves. They run at 11 reference instants: each weekday, both 2026 DST days, New Year, and late evening.
 
-## Verification results (actual, 2026-12-09, Windows 10, Node 24.22.0)
+## Phase 2 verification results (actual, 2026-12-10, Windows 10, Node 24.22.0)
+
+| Check | Command | Result |
+|---|---|---|
+| Type check | `npm run typecheck` | Pass, 0 errors |
+| Lint (including jsx-a11y) | `npm run lint` (`--max-warnings=0`) | Pass, 0 problems |
+| Formatting | `npm run format:check` | Pass |
+| Unit / service / UI tests | `npm run test` | **17 files, 296 tests passed**. Passed 5 runs in a row after the timeout fix below |
+| Production build | `npm run build` | Pass. Warning: one JS chunk of 876.7 kB (259.8 kB gzip), above Vite's 500 kB advisory |
+| Browser tests | `npm run test:e2e` | **18 passed, 2 skipped by design** (the mobile-only drawer tests on the desktop project). Chromium at 1440px and 375px, browser time zone Asia/Tokyo, clock fixed at 2026-12-09 10:00 Toronto |
+
+New tests in Phase 2:
+- **`tests/domain/admin-commands.test.ts` (41 tests):**
+  - Student creation, duplicate e-mails, and the status rules.
+  - Teacher availability overlap and stranded-class checks.
+  - Course duplicates, edit locks, and archiving (existing enrolments kept, new enrolments blocked).
+  - Atomic enrolment (with classes and an invoice, all or nothing).
+  - Recurring scheduling with conflicts and the override.
+  - Admin reschedule, which closes pending requests.
+  - Cancel, which auto-declines requests and rejects started classes.
+  - Approve and decline, including stale re-checks and sibling requests.
+  - Invoice references.
+  - Partial and final payments, overpayment, and duplicate submissions.
+  - Simulated reminders.
+- **`tests/services/service-access.test.ts` (additions):**
+  - The enrolment commits atomically and survives a store reload.
+  - Admin commands are refused for a teacher persona.
+- **UI tests on real routes in jsdom:**
+  - Students: directory, filters, registration, validation, duplicates, profile and edit (8).
+  - Teachers and dashboard: directory, add, availability editing, quick actions and filtered links (10).
+  - Courses (4), enrolment wizard (3), calendar (7), requests (4), payments (4).
+  - Cross-portal (2): changes made by the admin appear in the teacher and student overviews.
+- **`e2e/admin.spec.ts` (6 tests × 2 viewports):**
+  - Register → enrol with a weekly schedule → reload → visible in Sofia's and the new student's portals.
+  - Approve Arjun's request.
+  - Emma pays in two parts until her balance is $0, and Diego gets a simulated reminder.
+  - Cancel a class from the calendar with a confirmation.
+  - No horizontal overflow on 11 admin routes.
+  - Mobile drawer → register with validation.
+
+Issues found and fixed during verification:
+- **Unit-test timeouts:** under load, 1 run in 3 timed out route-level UI tests at Vitest's 5 s default. I raised `testTimeout` to 30 s and Testing Library's `asyncUtilTimeout` to 5 s, and documented both settings in the config. No assertions changed.
+- **Stale preview server:** Playwright no longer reuses a server already on port 4173 (`reuseExistingServer: false`). If the port is busy, `--strictPort` makes the run fail loudly instead of testing an old build.
+- **Accessible names:** they differed between jsdom and Chromium, so the row and tab buttons now have explicit `aria-label`s.
+- **Enrolment wizard:** the first-class date field could not be cleared. Clamping now happens only when moving from Terms to Schedule.
+- **Wording:** "a active" became "an active", and the dashboard quick action became "Review requests" so it no longer wraps to 3 lines at 1440px.
+
+**Visual review:** screenshots were captured at 1440×900, 768×1024 and 375×812 (45 in total) of:
+- The dashboard.
+- The student directory, a student profile and the registration form with validation errors.
+- The enrolment schedule step showing a conflict.
+- The teacher directory and the availability editor.
+- Courses.
+- The calendar week view and the class-details dialog.
+- The requests page and the approve dialog.
+- Payments, invoice details and the record-payment dialog.
+
+No horizontal overflow and no console errors were found at any size. I inspected a sample of desktop, tablet and mobile captures by eye; the rest were checked automatically only.
+
+## Phase 1 verification results (actual, 2026-12-09, Windows 10, Node 24.22.0)
 
 | Check | Command | Result |
 |---|---|---|
@@ -148,11 +252,11 @@ Development:
 - @playwright/test 1.65.2 (Chromium downloaded by `npx playwright install chromium`)
 - @types/react 19.3.3, @types/react-dom 19.3.0, @types/node 26.6.11
 
-Installed for later phases but not yet imported: react-hook-form, @hookform/resolvers, zod (forms in Phase 2) and recharts (progress chart in Phase 4).
+**Phase 2 added no dependencies.** It is the first phase to use react-hook-form, @hookform/resolvers and zod (admin forms). recharts is still unused until the Phase 4 progress chart.
 
 ## Decisions and assumptions
 All Phase 0 decisions stand:
-- Git is initialized, with **no commits made**.
+- Git is initialized. Commits are made only when the owner asks; Phase 1 was committed on request, and Phase 2 is **not committed**.
 - The admin can override availability with a warning, but double-booking is always blocked.
 - Invoice status precedence is paid → overdue → partial → open.
 - Emma's completion lesson is on the previous weekday.
@@ -181,14 +285,27 @@ Added in Phase 1:
 - **A Playwright smoke suite was added in Phase 1** (the plan scheduled browser tests from Phase 2).
 - **Extra dependency:** `@fontsource-variable/source-serif-4` for the wordmark and title typeface.
 
+Phase 2:
+- **Dashboard quick actions:** "Create invoice" and "Schedule class" open dialogs directly. "Record payment" opens Payments filtered to unpaid invoices, because a payment needs an invoice chosen first.
+- **Teacher qualifications** are recorded as the languages taught plus a bio. There are no certificate or document uploads, which would need a backend.
+- **The calendar** offers week and agenda views, not a month view. The week view is the main scheduling view on desktop, and mobile always uses the agenda.
+- **The requests page** is labelled "Reschedules" in the sidebar, which says what it is about more clearly. The route stays `/admin/requests`.
+- **Teacher availability** is edited by the admin on the teacher profile in Phase 2. The teacher's own availability screen is Phase 3.
+- **Test timeouts** were raised (see the verification notes). This is a test-environment setting, not a product change.
+
 ## Known limitations
-- Phases 2 to 4 screens are placeholders. The only state-changing commands so far are mark-notification-read and reset. The scheduling, payment and access rules exist and are tested, but no screen uses them yet.
-- **Bundle size:** one 607 kB JS chunk. Route-level code splitting is planned for Phase 5.
-- **Accessibility:** checked so far with jsx-a11y lint, Radix focus management, computed contrast and the skip link. A keyboard-only walkthrough, screen-reader testing and an automated axe scan have **not** been done.
+- **Later-phase screens:** the teacher screens (Phase 3) and student screens (Phase 4) are still labelled placeholders. Until those are built:
+  - Students cannot submit reschedule requests from the UI. The admin queue works on the seeded requests.
+  - Teachers cannot complete classes from the UI.
+  - Steps 3 and 4 of DEMO_SCRIPT can't yet be shown end to end.
+- **Bundle size:** one 876.7 kB JS chunk (259.8 kB gzip). Route-level code splitting is planned for Phase 5.
+- **Accessibility:** checked with jsx-a11y lint, Radix focus management, computed contrast and keyboard-operable tabs and dialogs. Unit and browser tests use accessible names and roles. A full keyboard-only walkthrough, screen-reader testing and an automated axe scan have **not** been done.
 - **Tablet (768px)** was reviewed by screenshot only. There is no automated tablet browser test.
-- **Port 4173:** `npm run test:e2e` reuses any server already running there and then skips its own build. Stop other preview servers first.
+- **Port 4173:** `npm run test:e2e` now fails with "port in use" if another server is on 4173. Stop it and rerun.
+- **Simulated features:** payments are records of money the academy says it received; no money moves. Reminders and notifications stay in the app.
 - Data is browser-local per device. Persona route guards are not security.
 
 ## Test results history
 - Phase 0: planning only, nothing to run.
-- Phase 1: see "Verification results" above.
+- Phase 1: see "Phase 1 verification results" above (211 unit/UI tests, 7 browser tests).
+- Phase 2: see "Phase 2 verification results" above (296 unit/UI tests, 18 browser tests). An earlier full browser run during development had 6 failures (locator ambiguity and a dialog overlay); all were fixed before the final run.
