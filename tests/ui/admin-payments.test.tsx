@@ -56,7 +56,7 @@ describe('admin payments', () => {
     // Emma's dashboard (same storage = same browser) shows nothing outstanding.
     renderApp({ path: '/student', role: 'student', storage });
     expect(await screen.findByRole('heading', { name: 'Hello, Emma' })).toBeInTheDocument();
-    expect(screen.getByText('Balance due').closest('a')).toHaveTextContent('$0.00');
+    expect(screen.getByText(/^Balance due:/)).toHaveTextContent('Balance due: $0.00');
   });
 
   it('simulates a reminder for Diego after confirmation', async () => {

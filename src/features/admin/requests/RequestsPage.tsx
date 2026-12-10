@@ -110,7 +110,9 @@ export function RequestsPage() {
               icon={Repeat}
               title={`No ${tab} requests`}
               description={
-                tab === 'pending' ? 'Students request changes from their portal (Phase 4).' : undefined
+                tab === 'pending'
+                  ? 'Students request new times from their portal. Requests appear here for a decision.'
+                  : undefined
               }
             />
           </Card>

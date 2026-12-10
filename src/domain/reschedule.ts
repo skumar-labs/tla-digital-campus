@@ -115,7 +115,7 @@ export function approveRescheduleRequest(
           recipientId: moved.studentId,
           title: 'Reschedule approved',
           message: `${course}: ${change}.${note ? ` Note: ${note}` : ''}`,
-          link: '/student/classes',
+          link: `/student/classes/${moved.id}`,
         }),
         makeNotification(ctx, {
           audienceRole: 'teacher',
@@ -169,7 +169,7 @@ export function declineRescheduleRequest(
           recipientId: request.requestedByStudentId,
           title: 'Reschedule declined',
           message: `${course} stays at ${session ? describeSessionTime(session) : 'its original time'}. Reason: ${note}`,
-          link: '/student/classes',
+          link: `/student/classes/${request.sessionId}`,
         }),
       ],
       activity: [

@@ -103,6 +103,9 @@ export function NotificationsPage() {
                       {n.link && (
                         <Link
                           to={n.link}
+                          onClick={() => {
+                            if (unread) void service.markNotificationRead(n.id);
+                          }}
                           className="font-medium text-forest underline-offset-4 hover:underline"
                         >
                           Open
