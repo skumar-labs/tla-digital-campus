@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './helpers';
 
 /** Wednesday 2026-12-09, 10:00 Toronto. Seeds are generated around this date. */
 const FIXED_NOW = new Date('2026-12-09T15:00:00Z');
@@ -21,8 +22,7 @@ test('scheduling blocks double-booking, needs an explicit override outside hours
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Enter Admin Portal' }).click();
+  await signIn(page, 'Admin');
   await page.goto('/admin/students/stu-emma-wilson');
   // Upcoming classes are listed first (2), then previous ones (4).
   const classes = page.getByRole('button', { name: /Spanish Fluency A1: open class details/ });
@@ -96,8 +96,7 @@ test('scheduling blocks double-booking, needs an explicit override outside hours
 });
 
 test('payment validation: invalid, over-balance and paid invoices are refused', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Enter Admin Portal' }).click();
+  await signIn(page, 'Admin');
   await page.goto('/admin/payments?q=1051');
   await page.getByRole('button', { name: 'Record payment for TLA-INV-1051' }).first().click();
   const dialog = page.getByRole('dialog');
@@ -122,8 +121,7 @@ test('payment validation: invalid, over-balance and paid invoices are refused', 
 });
 
 test('persona isolation: direct links to other people’s records are refused', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Enter Student Portal' }).click(); // Emma
+  await signIn(page, 'Student'); // Emma
   // Another student's class and invoice.
   await page.goto('/student/classes/ses-mei-01');
   await expect(page.getByText('Class not available')).toBeVisible();

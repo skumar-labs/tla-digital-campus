@@ -1,3 +1,4 @@
+import { PersonAvatar } from '@/components/common/PersonAvatar';
 import { Plus, Search, Users } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -212,13 +213,18 @@ export function StudentsPage() {
                   {rows.map((r) => (
                     <TableRow key={r.student.id}>
                       <TableCell>
-                        <Link
-                          to={`/admin/students/${r.student.id}`}
-                          className="font-medium text-forest underline-offset-4 hover:underline"
-                        >
-                          {fullName(r.student)}
-                        </Link>
-                        <div className="text-xs text-muted-foreground">{r.student.email}</div>
+                        <div className="flex items-center gap-3">
+                          <PersonAvatar personId={r.student.id} className="size-9" />
+                          <div className="min-w-0">
+                            <Link
+                              to={`/admin/students/${r.student.id}`}
+                              className="font-medium text-forest underline-offset-4 hover:underline"
+                            >
+                              {fullName(r.student)}
+                            </Link>
+                            <div className="text-xs text-muted-foreground">{r.student.email}</div>
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell>
                         {r.courses.length ? (
@@ -248,7 +254,8 @@ export function StudentsPage() {
                   key={r.student.id}
                   className="relative flex items-start justify-between gap-3 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring"
                 >
-                  <div className="min-w-0">
+                  <PersonAvatar personId={r.student.id} className="size-10" />
+                  <div className="min-w-0 flex-1">
                     <Link
                       to={`/admin/students/${r.student.id}`}
                       className="font-medium text-forest after:absolute after:inset-0 focus-visible:outline-none"

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './helpers';
 
 /** Wednesday 2026-12-09, 10:00 Toronto. Seeds are generated around this date. */
 const FIXED_NOW = new Date('2026-12-09T15:00:00Z');
@@ -14,8 +15,7 @@ function trackErrors(page: Page): string[] {
 }
 
 async function enter(page: Page, portal: 'Admin' | 'Teacher' | 'Student') {
-  await page.goto('/');
-  await page.getByRole('button', { name: `Enter ${portal} Portal` }).click();
+  await signIn(page, portal);
 }
 
 async function switchPersona(page: Page, name: RegExp) {
@@ -178,7 +178,7 @@ test('Workflow C: teach → Emma submits → Sofia reviews → Emma sees feedbac
     .getByRole('button', { name: /reset demo data/i })
     .click();
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole('button', { name: 'Enter Student Portal' }).click();
+  await signIn(page, 'Student');
   await page.goto('/student/homework?show=all');
   await expect(page.getByText('Café dialogue')).toHaveCount(0);
   await page.goto('/student/classes/ses-emma-completion-demo');

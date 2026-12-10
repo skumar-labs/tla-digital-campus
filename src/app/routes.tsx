@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import type { RouteObject } from 'react-router';
 import type { Role } from '@/domain/types';
 import { NotFoundPage } from '@/features/shared/NotFoundPage';
-import { WelcomePage } from '@/features/welcome/WelcomePage';
+import { LoginPage } from '@/features/welcome/LoginPage';
 import { NAVIGATION, ROLE_HOME } from './navigation';
 import { RequireRole } from './RequireRole';
 import { RouteError } from './RouteError';
@@ -28,7 +28,7 @@ export const routes: RouteObject[] = [
   {
     errorElement: <RouteError />,
     children: [
-      { path: '/', element: <WelcomePage /> },
+      { path: '/', element: <LoginPage /> },
       portalRoute('admin'),
       portalRoute('teacher'),
       portalRoute('student'),

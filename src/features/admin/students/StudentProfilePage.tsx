@@ -1,3 +1,4 @@
+import { PersonAvatar } from '@/components/common/PersonAvatar';
 import {
   CalendarCheck2,
   CalendarPlus,
@@ -115,6 +116,7 @@ export function StudentProfilePage() {
   return (
     <>
       <PageHeader
+        leading={<PersonAvatar personId={student.id} className="size-12 sm:size-14" />}
         eyebrow={
           <Link to="/admin/students" className="underline-offset-4 hover:underline">
             Students

@@ -16,6 +16,8 @@ export interface PersonaState {
   setRole: (role: Role) => void;
   setTeacher: (teacherId: string) => void;
   setStudent: (studentId: string) => void;
+  /** Demo sign-out: clears the selected persona only. Business data is untouched. */
+  signOut: () => void;
   resetPersonas: () => void;
 }
 
@@ -31,6 +33,8 @@ export function createPersonaStore(storage?: StateStorage): PersonaStore {
         setRole: (role) => set({ role }),
         setTeacher: (teacherId) => set({ role: 'teacher', teacherId }),
         setStudent: (studentId) => set({ role: 'student', studentId }),
+        signOut: () =>
+          set({ role: null, teacherId: DEFAULT_PERSONAS.teacherId, studentId: DEFAULT_PERSONAS.studentId }),
         resetPersonas: () =>
           set({ role: null, teacherId: DEFAULT_PERSONAS.teacherId, studentId: DEFAULT_PERSONAS.studentId }),
       }),

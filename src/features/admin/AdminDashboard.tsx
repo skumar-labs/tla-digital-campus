@@ -14,6 +14,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PersonAvatar } from '@/components/common/PersonAvatar';
 import { SessionList } from '@/components/common/SessionList';
 import { StatCard } from '@/components/common/StatCard';
 import { EmptyState } from '@/components/common/states';
@@ -27,6 +28,7 @@ import { fullName } from '@/domain/names';
 import { formatToronto, torontoDateOf } from '@/domain/time';
 import { LANGUAGE_LABELS, LANGUAGES } from '@/domain/types';
 import { formatIsoDate, formatRelativeTime, formatSessionRange } from '@/lib/format';
+import { ADMIN_PORTRAIT_ID } from '@/lib/portraits';
 import { useCampusData, useNow } from '@/store/hooks';
 import { CreateInvoiceDialog } from './payments/InvoiceDialogs';
 import { ScheduleClassDialog } from './sessions/ScheduleClassDialog';
@@ -75,6 +77,7 @@ export function AdminDashboard() {
   return (
     <>
       <PageHeader
+        leading={<PersonAvatar personId={ADMIN_PORTRAIT_ID} className="size-12 sm:size-14" />}
         eyebrow={formatToronto(now, 'EEEE, MMMM d')}
         title="Welcome back, Khushboo"
         description="Here is the academy at a glance. Every figure is calculated from the current demo records."

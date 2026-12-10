@@ -1,6 +1,6 @@
 # Implementation status
 
-Phase 5 (final QA, polish, performance and demo readiness) is complete and verified, and is awaiting owner review. It is **not committed** and nothing has been deployed. All five build phases are done.
+All five build phases are done. Phase 5 was committed as `bcb49ad` (branch `phase-5-qa`) at the owner's request. Since then, the entry page has been redesigned as a demo sign-in page (see "Login redesign" below), and the owner's logo and illustrated profile portraits were added (see "Logo and profile portraits"). That work is verified, **not committed** and not deployed.
 
 | Phase | Status | Verification |
 |---|---|---|
@@ -9,7 +9,101 @@ Phase 5 (final QA, polish, performance and demo readiness) is complete and verif
 | 2 Admin | Done (committed and pushed to `phase-2-admin` at owner request) | typecheck, lint, format, 296 unit/UI tests, build, 18 browser tests: all passing |
 | 3 Teacher | Done (committed as `b7e7d05` and pushed to `phase-3-teacher` at owner request) | typecheck, lint, format, 331 unit/UI tests, build, 24 browser tests: all passing |
 | 4 Student integration | Done (committed as `5444890` and pushed to `phase-4-student` at owner request) | typecheck, lint, format, 361 unit/UI tests, build, 35 browser tests (3 skipped by design): all passing |
-| 5 QA and demo readiness | Done, awaiting review (2026-12-10), not committed | typecheck, lint, format, 365 unit/UI tests, build (no warnings), 114 browser tests: 108 passed, 6 skipped by design, 0 failed (details below) |
+| 5 QA and demo readiness | Done (committed as `bcb49ad` and pushed to `phase-5-qa` at owner request) | typecheck, lint, format, 365 unit/UI tests, build (no warnings), 114 browser tests: 108 passed, 6 skipped by design, 0 failed (details below) |
+| Login redesign | Done, awaiting review (2026-12-10), not committed | typecheck, lint, format, 384 unit/UI tests, build (no warnings), 134 browser tests: 126 passed, 8 skipped by design, 0 failed (details below) |
+| Logo and profile portraits | Done, awaiting review (2026-12-10), not committed | typecheck, lint, format, 387 unit/UI tests, build (no warnings), 134 browser tests: 126 passed, 8 skipped by design, 0 failed (details below) |
+
+## Logo and profile portraits (2026-12-10)
+
+**Logo.** The owner provided the academy logo during the session. It replaces the text wordmark on the sign-in page only; the app shell keeps the "TLA Digital Campus" wordmark.
+- It is stored as `src/assets/tla-logo.webp`, with the alt text "Toronto Languages Academy". It sits at the top of the sign-in column at every screen size (176px wide, 208px from `sm`), on the ivory background. Two other placements were tried and reverted at the owner's request: in the green branding panel on an ivory card, and directly on the green panel, where the logo's navy elements had too little contrast.
+- The owner later supplied a transparent version (1168×804 WebP with alpha, 113 kB), which is used exactly as provided. It replaced an interim copy in which the off-white background of the first file had been made transparent in code. Pixel sampling confirmed the new file's background is fully transparent.
+- On phones and tablets the green band no longer repeats the "TLA | Toronto Languages Academy" text lockup, because the logo directly below it names the academy. The desktop branding panel keeps its lockup, which carries the "Digital Campus" product name.
+
+**Profile portraits.** Every person has an illustrated portrait: the admin, the 3 teachers, the 12 students, and anyone created during a demo.
+- They are flat, faceless SVG illustrations drawn in code (`src/components/common/PersonAvatar.tsx`, looks in `src/lib/portraits.ts`). There are no photographs: all people are fictional, and CLAUDE.md rules out stock photography.
+- Seeded people have hand-picked looks (skin tone, hair colour and style, clothing colour, glasses, beard), chosen for variety and not inferred from names. People created at runtime get a stable look derived from a hash of their ID. Nothing is stored in the demo data.
+- Portraits are decorative (`aria-hidden`); the person's name is always shown next to them. Each instance gets its own clip-path ID.
+- The admin overview's "Welcome back, Khushboo" greeting shows the admin persona's profile picture, the same one as in the persona menu. The owner provided a photo of the founder for this, and it replaced the earlier illustration everywhere the admin appears. It was cropped to the face and saved as a 192×192 WebP (`src/assets/people/admin-khushboo.webp`, 9 kB; the original was a 1.7 MB PNG). This is the only real person's image in the demo, used at the owner's instruction; every other person stays fictional and illustrated. `PersonAvatar` shows a photo when `photoFor(id)` returns one, with an empty alt because the name is always shown next to it. On phones, header portraits are pinned to the top of the title block and slightly smaller (48px, 56px from `sm`).
+- They also appear in the persona menu (the trigger and every entry), the student, teacher and teacher-view student profile headers (new `leading` slot on `PageHeader`), the admin Students table and mobile list, the Teachers cards, and the teacher's My students table and mobile list.
+- Related fixes:
+  - The dropdown menu's `[&_svg]:size-4` rule now skips portraits; it had shrunk them to 16px.
+  - On the teacher cards, the status badge moved to the language row so emails are no longer truncated.
+  - The unused initials `Avatar` component was removed.
+- Tests added: `tests/ui/person-avatar.test.tsx` (3 tests: every seeded person and the admin has a distinct portrait; runtime IDs get a stable one; rendered SVGs are hidden from assistive technology and have unique clip IDs). In `e2e/login.spec.ts`, the mobile layout test now checks that the logo is visible in the viewport (it previously expected the removed text lockup in the green band), and the desktop layout test checks the logo is visible.
+
+**Verification (actual).** After the founder photo: typecheck, lint, format and build pass; 26 files and 388 unit/UI tests pass (1 new test); `e2e/admin.spec.ts`, `foundation.spec.ts`, `login.spec.ts` and `a11y.spec.ts` give 103 passed, 7 skipped by design and 0 failed; admin screenshots at 1440 and 375px show no overflow or console errors. After adding the portrait to the admin greeting: typecheck, lint, format and build pass; `e2e/admin.spec.ts`, `e2e/foundation.spec.ts` and `e2e/a11y.spec.ts` give 85 passed, 5 skipped by design and 0 failed; screenshots of the admin overview and student profile at 1440 and 375px show no overflow or console errors. One unit-test run reported 1 failure out of 387, and its output was not captured. The next three runs passed all 387 tests. The cause was not identified; it may be timing under machine load. After switching to the owner's transparent logo: typecheck, lint, format and build pass, and screenshots at all five sizes show no overflow or console errors. In the combined login and a11y run, 81 passed, 3 were skipped by design, and 2 axe scans (the login page and `/admin`, which has no logo) failed on the 30 s test timeout, not on violations. That run took 6.4 minutes instead of the usual 2.6, under machine load. Re-run on its own, `e2e/a11y.spec.ts` gave 65 passed, 1 skipped and 0 failed. After the logo moved into the branding panel: typecheck, lint, format and build pass, `e2e/login.spec.ts` and `e2e/a11y.spec.ts` give 83 passed and 3 skipped by design, and sign-in screenshots at all five sizes show no overflow or console errors. Before that move: typecheck, lint and format:check pass. 26 files and 387 unit/UI tests pass. The build has no warnings. Browser tests: the first full run had 125 passed, 8 skipped and 1 failed: the mobile layout test was still expecting the text lockup this change removed. After that assertion was updated, the login spec passed on its own (18 passed, 2 skipped), and the full re-run gave 134 browser tests: 126 passed, 8 skipped by design, 0 failed. Screenshots were inspected at 1440×900 and 375/390px for the sign-in page, Students, Teachers, the student and teacher profiles, the persona menu and My students. No horizontal overflow or console errors were found.
+
+## Login redesign (2026-12-10)
+
+The persona-selection welcome page was replaced by a demo sign-in page. The portals themselves are unchanged.
+
+### What changed
+- **`/` is now a split-screen sign-in page** (`src/features/welcome/LoginPage.tsx`; the old `WelcomePage.tsx` was removed).
+  - **Left panel (desktop, 46%):** forest green with a typographic lockup ("TLA | Toronto Languages Academy · Digital Campus"), fine gold SVG arcs, "Hello. Bonjour. Hola.", the headline "Your language journey starts here." and the line "One connected space for students, educators and academy excellence." These are proposed demo taglines, not verified academy copy.
+  - **Right panel (54%):** a 400 px form on ivory with "Welcome to your campus", **Welcome back**, e-mail and password fields (44 px tall), a show/hide password toggle, inline validation, a form-level message for unknown credentials and a **Sign in** button.
+  - **Below the form:** *Explore the demo*, with three compact shortcuts (Admin, Teacher, Student) and a note to use only the fictional accounts.
+  - **Footer:** "Powered by Beyond100x" and a confirmed *Reset demo data*.
+  - **Below 1024 px:** the branding panel becomes a compact forest header (lockup, greeting, Demo badge, headline), and the form comes straight after.
+- **Demo accounts** (`src/data/demoAccounts.ts`), all with the password `TLA-demo-2026`:
+
+  | Account | E-mail | Signs in as |
+  |---|---|---|
+  | Admin | `admin@tla-campus.example` | Academy admin |
+  | Teacher | `sofia.martinez@tla-campus.example` | Sofia Martinez |
+  | Student | `emma.wilson@tla-campus.example` | Emma Wilson |
+
+  A pure function validates the fields and matches the account; e-mail case is ignored. A shortcut only fills in the fields; the presenter still selects **Sign in**. On success, the existing persona store selects the persona (`setRole`, `setTeacher` or `setStudent`) and the app opens that portal's overview. The password is held in component state only: it is cleared after sign-in and never stored or sent.
+- **Session:**
+  - A signed-in persona that opens `/` goes straight to its overview (session restoration).
+  - Portal URLs without a persona redirect to the sign-in page. The guard message now reads "Sign in with a demo account to continue."
+  - Reload keeps the session, as before.
+  - The persona menu's "Back to persona selection" became **Sign out**. It clears the selected persona (new `signOut` action), returns to the sign-in page and shows "Signed out · Demo data is unchanged". Business records are untouched.
+  - In-portal persona switching is unchanged and still reaches every teacher and student.
+- **Reset** moved from the welcome page to the sign-in page footer. Admin → Demo settings is unchanged. After a reset, the app returns to the sign-in page.
+
+### Decisions
+- **Conflict with CLAUDE.md, resolved in favour of the explicit request:** CLAUDE.md says "do not introduce login credentials". The owner's login-redesign brief explicitly asked for fictional demo credentials and one documented demo password. They were added under the brief's constraints:
+  - fictional `.example` addresses only;
+  - a browser-only check that is clearly labelled as not authentication;
+  - nothing stored or sent.
+
+  CLAUDE.md was not edited. The owner may want to update that line.
+- **No toast on sign-in:** the overview's greeting confirms it. On phones, a toast covered the persona menu button and blocked the next tap (found by a browser test).
+- **Sign-out returns the teacher and student choices to Sofia and Emma**, so the next sign-in starts from the demo journey.
+- **No password recovery, registration or SSO**, as the brief required. The password field uses `autocomplete="off"`. Whether a browser still offers to save the password depends on the browser.
+
+### Verification (actual, 2026-12-10)
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run format:check` | Pass |
+| `npm run test` | **25 files, 384 passed** (19 new: 9 for demo accounts and sign-out, 10 net new login UI tests) |
+| `npm run build` | Pass, no warnings. Entry chunk 290.0 kB (89.4 kB gzip) |
+| `npm run test:e2e` | **134 tests: 126 passed, 0 failed, 8 skipped by design** (details below) |
+| Screenshots | 15 images in `docs/qa/login-redesign/` at 1920 × 1080, 1440 × 900, 1280 × 720, 768 × 1024 and 390 × 844, inspected by eye: no overflow and no console errors |
+
+The browser tests ran on desktop (1440) and mobile (375). The 8 skips are by design:
+- mobile-only tests on desktop: 3 drawer tests and the mobile login layout;
+- desktop-only tests on mobile: the keyboard walkthrough, 2 payments-table checks and the desktop login layout.
+
+New browser tests in `e2e/login.spec.ts`, each run on both projects:
+- Admin, Teacher and Student demo logins (the shortcut fills the fields, then Sign in);
+- inline validation and invalid credentials;
+- the password visibility toggle;
+- route guards and deep links;
+- session persistence and restoration;
+- role switching, sign-out keeping business data, and the password never reaching localStorage;
+- the desktop split layout;
+- the mobile layout: header, no overflow, 44 px targets.
+
+The axe scan now covers the sign-in page, including both error states: 0 violations. Every spec now signs in through one shared helper, `e2e/helpers.ts`.
+
+Failures during this work, all fixed before the final runs:
+- Two locator mistakes in the new tests: duplicate hidden mobile and desktop copies, and `exact` used in a Testing Library query.
+- A real regression: the sign-in toast blocked the persona menu on mobile, so I removed it.
+- One full run had a single timeout: the admin overview's lazy-loaded code took more than 5 s while the machine was heavily loaded (that run took 9.0 min against 5–6 min normally). The failure screenshot showed the page fully rendered, so it was a load-related flake, not a product defect. Nothing was changed, and the next full run passed (126 passed, 0 failed).
+
+Demo state: all checks used throwaway browser contexts or in-memory stores. No persistent demo data was changed, and the preview servers were stopped.
 
 ## Launch locally
 
@@ -345,7 +439,7 @@ Placeholder items show a quiet "Soon" tag in the sidebar.
 - Tokens live in [src/index.css](../src/index.css): forest `#173B35`, ivory `#FAF7F0`, gold `#D6A35C` (accents, borders and focus rings only), white, charcoal `#23272A`, plus a gold-ink text tone, a muted tone and success/warning/danger/info pairs. Radii, two shadow levels, and reduced-motion support are defined there too.
 - Type: Inter (UI) and Source Serif 4 (wordmark and page titles). Both are self-hosted, so no external font requests are made.
 - Components:
-  - **ui/** (shadcn new-york style on `radix-ui`): Button, Card, Badge, Input, Textarea, NativeSelect, Label, Dialog, AlertDialog, Sheet, DropdownMenu, Table, Separator, Skeleton, Avatar (initials only), Toaster (sonner).
+  - **ui/** (shadcn new-york style on `radix-ui`): Button, Card, Badge, Input, Textarea, NativeSelect, Label, Dialog, AlertDialog, Sheet, DropdownMenu, Table, Separator, Skeleton, Toaster (the initials Avatar was later replaced by illustrated portraits) (sonner).
   - **common/**: PageHeader, StatCard (optionally linked), SessionList with status badge, EmptyState, ErrorState, LoadingState, PlannedScreen, ResetDemoDialog.
 - **Contrast check (WCAG AA, computed):** every text and background pair used passes. Examples: muted text on ivory 6.24:1, demo badge 6.07:1, white on forest 12.26:1, sidebar muted text 7.07:1. Raw gold on ivory is 2.12:1, which fails, so gold is never used for text.
 

@@ -2,26 +2,55 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NAVIGATION, ROLE_HOME } from '@/app/navigation';
 import { SCREEN_BY_PATH } from '@/app/screens';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/data/demoAccounts';
 import { createSeed } from '@/data/seed';
 import type { Role } from '@/domain/types';
 import { fixedClock, memoryStorage } from '../helpers';
 import { renderApp } from './renderApp';
 
-describe('welcome and persona entry', () => {
-  it('shows the three personas and the demo label', () => {
+async function demoSignIn(user: ReturnType<typeof renderApp>['user'], shortcut: RegExp) {
+  await user.click(screen.getByRole('button', { name: shortcut }));
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+describe('demo login page', () => {
+  it('shows the sign-in form, demo shortcuts and the demo label', () => {
     renderApp();
-    expect(
-      screen.getByRole('heading', { name: /one campus for admin, teachers and students/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /enter admin portal/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /enter teacher portal/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /enter student portal/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome back', level: 1 })).toBeInTheDocument();
+    expect(screen.getByLabelText('Email address')).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+    const explore = screen.getByRole('region', { name: 'Explore the demo' });
+    for (const name of [/^Admin/, /^Teacher/, /^Student/])
+      expect(within(explore).getByRole('button', { name })).toBeInTheDocument();
     expect(screen.getAllByText('Demo environment').length).toBeGreaterThan(0);
+    expect(screen.getByText(/never enter a real password/i)).toBeInTheDocument();
+    expect(screen.getByText('Beyond100x')).toBeInTheDocument();
   });
 
-  it('enters the admin portal with the founder greeting and derived figures', async () => {
+  it('fills in fictional credentials from a demo shortcut without signing in', async () => {
+    const { user, router, personaStore } = renderApp();
+    await user.click(screen.getByRole('button', { name: /^Student/ }));
+    expect(screen.getByLabelText('Email address')).toHaveValue(DEMO_ACCOUNTS[2]!.email);
+    expect(screen.getByLabelText('Password')).toHaveValue(DEMO_PASSWORD);
+    expect(screen.getByRole('button', { name: /^Student/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toHaveFocus();
+    expect(router.state.location.pathname).toBe('/');
+    expect(personaStore.getState().role).toBeNull();
+  });
+
+  it('toggles password visibility', async () => {
+    const { user } = renderApp();
+    const password = screen.getByLabelText('Password');
+    await user.type(password, 'secret');
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('signs in as the admin with the founder greeting and derived figures', async () => {
     const { user, router } = renderApp();
-    await user.click(screen.getByRole('button', { name: /enter admin portal/i }));
+    await demoSignIn(user, /^Admin/);
     expect(router.state.location.pathname).toBe('/admin');
     expect(await screen.findByRole('heading', { name: 'Welcome back, Khushboo' })).toBeInTheDocument();
     const figures = screen.getByRole('region', { name: 'Key figures' });
@@ -31,19 +60,98 @@ describe('welcome and persona entry', () => {
     );
   });
 
-  it('points presenters to the demo journey and offers a confirmed reset', async () => {
-    const { user, campusStore } = renderApp({ role: 'admin' });
-    const journey = screen.getByRole('region', { name: 'Suggested demo journey' });
-    expect(journey).toHaveTextContent('Emma Wilson');
-    expect(journey).toHaveTextContent('Sofia Martinez');
-    expect(screen.getByRole('option', { name: 'Sofia Martinez (demo journey)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Emma Wilson (demo journey)' })).toBeInTheDocument();
+  it('signs in as Sofia Martinez (teacher)', async () => {
+    const { user, router, personaStore } = renderApp();
+    await demoSignIn(user, /^Teacher/);
+    expect(router.state.location.pathname).toBe('/teacher');
+    expect(await screen.findByRole('heading', { name: 'Good to see you, Sofia' })).toBeInTheDocument();
+    expect(personaStore.getState()).toMatchObject({ role: 'teacher', teacherId: 'tch-sofia-martinez' });
+  });
 
-    // Change something, then reset from the welcome page (confirmation required).
+  it('signs in as Emma Wilson (student) from typed credentials, ignoring e-mail case', async () => {
+    const { user, router, personaStore } = renderApp();
+    await user.type(screen.getByLabelText('Email address'), 'Emma.Wilson@TLA-campus.example');
+    await user.type(screen.getByLabelText('Password'), DEMO_PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(router.state.location.pathname).toBe('/student');
+    expect(await screen.findByRole('heading', { name: 'Hello, Emma' })).toBeInTheDocument();
+    expect(personaStore.getState()).toMatchObject({ role: 'student', studentId: 'stu-emma-wilson' });
+  });
+
+  it('shows inline validation and moves focus to the first problem', async () => {
+    const { user, router } = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByText('Enter your email address.')).toBeInTheDocument();
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+    const email = screen.getByLabelText('Email address');
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveAccessibleDescription('Enter your email address.');
+    expect(email).toHaveFocus();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('refuses credentials that match no demo account', async () => {
+    const { user, router, personaStore } = renderApp();
+    await user.type(screen.getByLabelText('Email address'), 'admin@tla-campus.example');
+    await user.type(screen.getByLabelText('Password'), 'wrong-password');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/don’t match a demo account/);
+    expect(router.state.location.pathname).toBe('/');
+    expect(personaStore.getState().role).toBeNull();
+  });
+
+  it('never stores the entered password', async () => {
+    const { user, storage } = renderApp();
+    await demoSignIn(user, /^Admin/);
+    await screen.findByRole('heading', { name: 'Welcome back, Khushboo' });
+    expect(JSON.stringify(storage.dump())).not.toContain(DEMO_PASSWORD);
+  });
+
+  it('restores an active session: the login page sends a signed-in persona to its overview', async () => {
+    const { router } = renderApp({ role: 'student' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/student'));
+    expect(await screen.findByRole('heading', { name: 'Hello, Emma' })).toBeInTheDocument();
+  });
+
+  it('keeps the session across a reload (same storage)', async () => {
+    const storage = memoryStorage();
+    const first = renderApp({ storage });
+    await demoSignIn(first.user, /^Teacher/);
+    await screen.findByRole('heading', { name: 'Good to see you, Sofia' });
+    first.unmount();
+
+    const { router } = renderApp({ storage, path: '/teacher/homework' });
+    expect(await screen.findByRole('heading', { name: 'Homework', level: 1 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/teacher/homework');
+  });
+
+  it('signs out to the login page and keeps all business data', async () => {
+    const { user, router, personaStore, campusStore } = renderApp({ role: 'admin', path: '/admin' });
+    await screen.findByRole('heading', { name: 'Welcome back, Khushboo' });
+    // Change something first, so "data kept" is a real check.
+    const changed = { ...campusStore.getState().data, notifications: {} };
+    campusStore.getState().replaceData(changed);
+
+    await user.click(screen.getByRole('button', { name: /demo persona: academy admin/i }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(await screen.findByRole('heading', { name: 'Welcome back', level: 1 })).toBeInTheDocument();
+    expect(personaStore.getState().role).toBeNull();
+    expect(campusStore.getState().data).toBe(changed);
+
+    // Signing in again shows the same (changed) data.
+    await demoSignIn(user, /^Admin/);
+    await screen.findByRole('heading', { name: 'Welcome back, Khushboo' });
+    expect(campusStore.getState().data).toBe(changed);
+  });
+
+  it('offers a confirmed reset from the login page', async () => {
+    const { user, campusStore } = renderApp();
     const before = campusStore.getState().data;
     campusStore.getState().replaceData({ ...before, notifications: {} });
     expect(Object.keys(campusStore.getState().data.notifications)).toHaveLength(0);
-    await user.click(within(journey).getByRole('button', { name: /reset demo data/i }));
+    await user.click(screen.getByRole('button', { name: /reset demo data/i }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Reset all demo data?' });
     await user.click(within(confirm).getByRole('button', { name: 'Reset demo data' }));
     await waitFor(() =>
@@ -51,17 +159,19 @@ describe('welcome and persona entry', () => {
     );
   });
 
-  it('enters the teacher portal for the chosen teacher', async () => {
+  it('reaches other teachers through the persona switcher after signing in', async () => {
     const { user, router } = renderApp();
-    await user.selectOptions(screen.getByLabelText('Teacher'), 'tch-daniel-okafor');
-    await user.click(screen.getByRole('button', { name: /enter teacher portal/i }));
-    expect(router.state.location.pathname).toBe('/teacher');
+    await demoSignIn(user, /^Teacher/);
+    await screen.findByRole('heading', { name: 'Good to see you, Sofia' });
+    await user.click(screen.getByRole('button', { name: /demo persona: sofia martinez/i }));
+    await user.click(await screen.findByRole('menuitemradio', { name: /^daniel okafor$/i }));
     expect(await screen.findByRole('heading', { name: 'Good to see you, Daniel' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/teacher');
   });
 });
 
 describe('route guards (demo navigation aid)', () => {
-  it('sends visitors without a persona to the welcome page', async () => {
+  it('sends visitors without a persona to the login page', async () => {
     const { router } = renderApp({ path: '/admin/payments' });
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });

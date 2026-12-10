@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { loginHeading, signIn } from './helpers';
 
 /** Wednesday 2026-12-09, 10:00 Toronto. Seeds are generated around this date. */
 const FIXED_NOW = new Date('2026-12-09T15:00:00Z');
@@ -19,11 +20,11 @@ test('foundation smoke: persona entry, switching, persistence and Toronto time',
   page.on('pageerror', (err) => consoleErrors.push(err.message));
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /one campus/i })).toBeVisible();
-  await expect(page.getByText('Demo environment').first()).toBeVisible();
+  await expect(loginHeading(page)).toBeVisible();
+  // The badge sits in the mobile header or the desktop form column, whichever is shown.
+  await expect(page.getByText('Demo environment').locator('visible=true')).toHaveCount(1);
 
-  await page.getByRole('button', { name: /enter admin portal/i }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await signIn(page, 'Admin');
   await expect(page.getByRole('heading', { name: 'Welcome back, Khushboo' })).toBeVisible();
   // Date eyebrow is Toronto's date even though the browser runs in Tokyo (already Dec 10 there).
   await expect(page.getByText('Wednesday, December 9')).toBeVisible();
@@ -51,8 +52,7 @@ test('foundation smoke: persona entry, switching, persistence and Toronto time',
 
 test('mobile navigation drawer opens, navigates and closes', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Drawer is only used at small widths');
-  await page.goto('/');
-  await page.getByRole('button', { name: /enter teacher portal/i }).click();
+  await signIn(page, 'Teacher');
   await expect(page.getByRole('heading', { name: 'Good to see you, Sofia' })).toBeVisible();
   await page.getByRole('button', { name: /open navigation menu/i }).click();
   const drawer = page.getByRole('dialog');
@@ -62,9 +62,8 @@ test('mobile navigation drawer opens, navigates and closes', async ({ page, isMo
   await expect(page.getByRole('heading', { name: 'Availability', level: 1 })).toBeVisible();
 });
 
-test('reset requires confirmation and returns to persona selection', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: /enter admin portal/i }).click();
+test('reset requires confirmation and returns to the login page', async ({ page }) => {
+  await signIn(page, 'Admin');
   await page.goto('/admin/settings');
   await page.getByRole('button', { name: /reset demo data/i }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
@@ -74,17 +73,16 @@ test('reset requires confirmation and returns to persona selection', async ({ pa
     .click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(/demo data has been reset/i)).toBeVisible();
+  await expect(loginHeading(page)).toBeVisible();
 });
 
 test('no horizontal overflow on key screens', async ({ page }) => {
-  await page.goto('/');
-  for (const [button, path] of [
-    [/enter admin portal/i, '/admin'],
-    [/enter teacher portal/i, '/teacher'],
-    [/enter student portal/i, '/student'],
+  for (const [role, path] of [
+    ['Admin', '/admin'],
+    ['Teacher', '/teacher'],
+    ['Student', '/student'],
   ] as const) {
-    await page.goto('/');
-    await page.getByRole('button', { name: button }).click();
+    await signIn(page, role);
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

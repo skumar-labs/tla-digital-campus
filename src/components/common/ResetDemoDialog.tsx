@@ -19,10 +19,12 @@ export function ResetDemoDialog({
   triggerLabel = 'Reset demo data',
   variant = 'secondary',
   size,
+  className,
 }: {
   triggerLabel?: string;
   variant?: ButtonProps['variant'];
   size?: ButtonProps['size'];
+  className?: string;
 }) {
   const service = useCampusService();
   const navigate = useNavigate();
@@ -53,7 +55,7 @@ export function ResetDemoDialog({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant={variant} size={size}>
+        <Button variant={variant} size={size} className={className}>
           <RotateCcw aria-hidden />
           {triggerLabel}
         </Button>

@@ -1,3 +1,4 @@
+import { PersonAvatar } from '@/components/common/PersonAvatar';
 import { CalendarPlus, CalendarRange, Clock, GraduationCap, Pencil, UserX, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -76,6 +77,7 @@ export function TeacherProfilePage() {
   return (
     <>
       <PageHeader
+        leading={<PersonAvatar personId={teacher.id} className="size-12 sm:size-14" />}
         eyebrow={
           <Link to="/admin/teachers" className="underline-offset-4 hover:underline">
             Teachers

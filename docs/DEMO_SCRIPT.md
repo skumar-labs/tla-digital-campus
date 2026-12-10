@@ -7,12 +7,14 @@ A guided walkthrough for the academy owner: about 13 minutes, with a 5-minute ve
 Dates are generated around the day of the demo. Examples below assume the demo runs on a Wednesday (Emma's reschedulable class then falls on Saturday). On other days the weekday changes, but the steps do not.
 
 ## Before you start (2 minutes, before the meeting)
-1. Open the demo, then on the welcome page select **Reset demo data** → **Reset demo data** in the confirmation. Everything returns to fresh fictional records.
+1. Open the demo. On the sign-in page, select **Reset demo data** (bottom right) → **Reset demo data** in the confirmation. Everything returns to fresh fictional records.
 2. Check the "Demo environment" label at the top of the page.
 3. Use a desktop browser window at least 1280 px wide. Close other tabs that share the demo, because they share the same data.
 4. Keep [docs/qa/phase-5/screenshots/](qa/phase-5/screenshots/) open in another window as a fallback.
 
-Switch persona at any time from the **avatar menu at the top right**. Emma and Sofia are tagged "demo journey" there. Switching keeps all data and opens that persona's overview.
+**Signing in:** the entry page is a demo sign-in. Under *Explore the demo*, select **Admin**, **Teacher** (Sofia Martinez) or **Student** (Emma Wilson) to fill in that fictional account, then select **Sign in**. All demo accounts share one password, `TLA-demo-2026`; the e-mail addresses are `admin@tla-campus.example`, `sofia.martinez@tla-campus.example` and `emma.wilson@tla-campus.example`. This is not real authentication: it only chooses which persona you see, and the password is never stored.
+
+Switch persona at any time from the **avatar menu at the top right**. Emma and Sofia are tagged "demo journey" there. Switching keeps all data and opens that persona's overview. **Sign out** (same menu) returns to the sign-in page and keeps all data.
 
 ## Full walkthrough (about 13 minutes)
 
@@ -34,12 +36,12 @@ Switch persona at any time from the **avatar menu at the top right**. Emma and S
 | 14 | Discovery questions | open |
 
 ### 1. Opening
-- **Screen:** the welcome page.
+- **Screen:** the sign-in page.
 - **Say:** "This is a working prototype of a private portal for the academy, with one space each for the office, teachers and students. Everything you see is fictional sample data. I'd like your view on whether these are the right problems to solve."
-- Point at the *Suggested demo journey* panel.
+- Point out that this is a demo sign-in with fictional accounts, and that *Explore the demo* fills them in.
 
 ### 2. Admin overview
-- **Persona:** select **Enter Admin Portal**.
+- **Persona:** under *Explore the demo*, select **Admin**, then **Sign in**.
 - **Show:**
   - "Welcome back, Khushboo".
   - The figures: active students, classes today and this week, pending requests (1: Arjun Mehta), outstanding fees, and collected this month.
@@ -156,16 +158,16 @@ Avoid claims about time saved or revenue; ask instead.
 - Who else would need to approve a pilot, and what would make it worth paying for?
 
 ## 5-minute version
-1. **Admin overview** (1 min): figures and *Needs attention*.
+1. **Admin overview** (1 min): on the sign-in page select **Admin** → **Sign in**; show the figures and *Needs attention*.
 2. **Reschedule** (1.5 min): switch to **Emma** → **Request reschedule** → a suggested time → reason → **Send request**. Switch to **Admin** → **Reschedules** → **Approve**. Switch to **Emma**: the class shows the new time.
 3. **Teaching loop** (1.5 min): switch to **Sofia** → **Complete lesson** on Emma's lesson → Present, notes, **Assign homework** → **Complete lesson**. Switch to **Emma**: the overview shows the new notes and homework.
 4. **Payments** (0.5 min): **Admin** → **Payments** → TLA-INV-1051 → **Record payment** $200 → the balance becomes $280.00.
 5. **Question** (0.5 min): "Which of these would save your team the most effort?"
 
 ## Resetting
-- **Welcome page:** **Reset demo data** → confirm. Reach the welcome page from the avatar menu → **Back to persona selection**, or by opening the site root.
+- **Sign-in page:** **Reset demo data** (bottom right) → confirm. Reach the sign-in page from the avatar menu → **Sign out**.
 - **Or:** **Admin** → **Demo settings** → **Reset demo data** → confirm.
-- Reset replaces every record with fresh fictional data around today's date and returns you to persona selection. It cannot be undone.
+- Reset replaces every record with fresh fictional data around today's date and returns you to the sign-in page. It cannot be undone.
 - Reset before every rehearsal and every presentation. If the data is more than 2 days old, a banner suggests it.
 
 ## If something goes wrong

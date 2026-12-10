@@ -43,7 +43,7 @@ npm run preview      # open http://localhost:4173
 Switch from the avatar menu at the top right. Emma and Sofia are tagged "demo journey".
 
 ## Resetting
-- Use **Reset demo data** on the welcome page, or **Admin** → **Demo settings** → **Reset demo data**, then confirm.
+- Use **Reset demo data** on the sign-in page, or **Admin** → **Demo settings** → **Reset demo data**, then confirm.
 - Reset before every rehearsal and presentation. Each walkthrough uses up its records: Emma's lesson becomes completed, her class gets a request, and her invoice gets paid.
 - Data is stored per browser. Reset on the machine you will present from.
 
