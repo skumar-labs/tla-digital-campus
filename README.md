@@ -1,0 +1,69 @@
+# TLA Digital Campus (demo)
+
+A frontend-only demonstration of an academy management portal for Toronto Languages Academy, with three connected portals: **Admin**, **Teacher** and **Student**. All people, classes, fees and records are fictional and stored only in your browser. There is no backend, no real sign-in, and nothing is ever sent or charged. **This is not a production system.**
+
+Build status: **Phase 1 (foundation) is complete.** Screens planned for later phases are clearly marked "Not built yet" in the app. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+
+## Requirements
+
+- Node.js 22.22 or newer (developed with Node 24.22, npm 11)
+- For browser tests only: Playwright's Chromium (`npx playwright install chromium`, a one-time download)
+
+## Run locally
+
+```sh
+npm ci          # install the exact versions from package-lock.json
+npm run dev     # start the dev server, then open the URL Vite prints (usually http://localhost:5173)
+```
+
+To try the production build: `npm run build`, then `npm run preview`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with hot reload |
+| `npm run build` | Type-checks, then builds to `dist/` |
+| `npm run preview` | Serves the built `dist/` folder |
+| `npm run typecheck` | Strict TypeScript check (`tsc -b`) |
+| `npm run lint` | ESLint, including accessibility rules; fails on any warning |
+| `npm run format` / `format:check` | Prettier write / check |
+| `npm run test` | Unit, store and UI tests (Vitest + jsdom). Runs with the host time zone forced to UTC |
+| `npm run test:e2e` | Browser tests (Playwright, Chromium) at 1440px and 375px. Builds and serves the app automatically. Stop any other server on port 4173 first, or it will be reused instead |
+
+## Using the demo
+
+- **Choose a persona** on the welcome page: Admin, a teacher, or a student.
+- **Switch persona at any time** from the avatar menu at the top right. You can switch between the admin, any teacher and any student. All data is kept, and you land on that persona's overview. This is a presentation device, not authentication.
+- **Demo label**: a "Demo environment" badge is always visible.
+- **Reset**: go to Admin → *Demo settings* → *Reset demo data* and confirm. This replaces all records (including activity and notifications) with fresh fictional data generated around today's date, and returns the personas to their defaults. Reset before every walkthrough.
+- **Stale data**: sample data is generated around the day it was created. If it is more than 2 days old, a banner suggests a reset. Data is never reset automatically.
+- **Main demo journey**: Emma Wilson (student) and Sofia Martinez (teacher), Spanish Fluency A1. See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+## Project layout
+
+```
+src/
+  app/          routes, navigation config, role guard, app singletons
+  domain/       types and pure business rules (time zones, money, scheduling, invoices, access, metrics)
+  data/         deterministic seed factory (injectable clock)
+  services/     campusService: the only write path (async, atomic)
+  store/        Zustand stores (campus data, persona) with versioned LocalStorage persistence; React hooks
+  components/   ui/ (shadcn-style primitives), layout/ (shell, sidebar, switcher), common/ (shared pieces)
+  features/     admin/, teacher/, student/, welcome/, shared/ screens
+tests/          Vitest unit, store and UI tests
+e2e/            Playwright browser tests
+docs/           specification, build phases, demo script and implementation status
+```
+
+## How the project is built
+
+Work proceeds one phase at a time with Claude Code, following [docs/BUILD_PHASES.md](docs/BUILD_PHASES.md), with a review after each phase. [CLAUDE.md](CLAUDE.md) holds the standing repository instructions. [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) records what is done, decisions made, and real test results.
+
+## Limitations
+
+- Browser-local only: each browser or device has its own copy of the data, and clearing site data erases it.
+- No real authentication, authorization, payments, e-mail or SMS. The role switcher and route guards only keep the demo views consistent.
+- Business rules (rescheduling, availability, fees) are unvalidated assumptions. See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
+- Branding (forest green, ivory, gold and a text wordmark) is provisional, pending the owner's approval.
+- Production backend, database and hosting choices are deliberately out of scope.

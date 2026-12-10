@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/source-serif-4';
+
+/*
+ * TLA Digital Campus design tokens (provisional, pending owner approval).
+ * Forest green / ivory / gold / white / charcoal.
+ * Gold is reserved for accents, borders and focus rings. Never use it as text
+ * on light backgrounds (contrast is too low); use --gold-ink for gold-toned text.
+ */
+:root {
+  --forest: #173b35;
+  --forest-hover: #10302b;
+  --forest-soft: #e7efec;
+  --ivory: #faf7f0;
+  --gold: #d6a35c;
+  --gold-soft: #f6ecdc;
+  --gold-ink: #7a4f17;
+  --charcoal: #23272a;
+
+  --background: var(--ivory);
+  --foreground: var(--charcoal);
+  --card: #ffffff;
+  --card-foreground: var(--charcoal);
+  --popover: #ffffff;
+  --popover-foreground: var(--charcoal);
+  --primary: var(--forest);
+  --primary-foreground: #ffffff;
+  --secondary: #f1ede4;
+  --secondary-foreground: var(--charcoal);
+  --muted: #f1ede4;
+  --muted-foreground: #565e5b;
+  --accent: var(--forest-soft);
+  --accent-foreground: var(--forest);
+  --destructive: #a63d32;
+  --destructive-foreground: #ffffff;
+  --border: #e3ddd0;
+  --input: #d8d1c2;
+  --ring: var(--gold);
+
+  --success: #2b6a4c;
+  --success-soft: #e5f1ea;
+  --warning: #7a4f17;
+  --warning-soft: #fbf0dc;
+  --danger: #a63d32;
+  --danger-soft: #f8e6e3;
+  --info: #2b587a;
+  --info-soft: #e5eef5;
+
+  --sidebar: var(--forest);
+  --sidebar-foreground: #f3efe6;
+  --sidebar-muted: #b9c8c3;
+  --sidebar-accent: rgb(255 255 255 / 0.09);
+
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--forest-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-forest: var(--forest);
+  --color-forest-soft: var(--forest-soft);
+  --color-ivory: var(--ivory);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-ink: var(--gold-ink);
+  --color-charcoal: var(--charcoal);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-card: 0 1px 2px rgb(23 59 53 / 0.04), 0 1px 3px rgb(23 59 53 / 0.06);
+  --shadow-raised: 0 4px 16px rgb(23 59 53 / 0.08), 0 1px 3px rgb(23 59 53 / 0.06);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background font-sans text-[0.9375rem] leading-relaxed text-foreground;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
