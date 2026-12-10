@@ -254,7 +254,7 @@ function closePendingRequests(
         recipientId: r.requestedByStudentId,
         title: 'Reschedule request closed',
         message: `Your request was declined: ${note}.`,
-        link: '/student/classes',
+        link: `/student/classes/${r.sessionId}`,
       }),
     ),
   };
@@ -307,7 +307,7 @@ export function cancelSession(
           recipientId: session.studentId,
           title: 'Class cancelled',
           message: `${course}, ${when}, was cancelled by the academy. Reason: ${cleanReason}`,
-          link: '/student/classes',
+          link: `/student/classes/${session.id}`,
         }),
         makeNotification(ctx, {
           audienceRole: 'teacher',
@@ -388,7 +388,7 @@ export function rescheduleSessionByAdmin(
           recipientId: moved.studentId,
           title: 'Class time changed',
           message: `${course}: ${change}.`,
-          link: '/student/classes',
+          link: `/student/classes/${moved.id}`,
         }),
         makeNotification(ctx, {
           audienceRole: 'teacher',

@@ -78,12 +78,19 @@ describe('navigation', () => {
     expect(screen.queryByText(/could not be displayed/i)).not.toBeInTheDocument();
   });
 
-  it('marks unfinished screens clearly and highlights the active sidebar item', async () => {
+  it('every portal module is built (no placeholders or Soon tags)', () => {
+    for (const items of Object.values(NAVIGATION))
+      for (const item of items) expect(item.phase).toBeUndefined();
+  });
+
+  it('opens a real screen from the sidebar and highlights the active item', async () => {
     const { user, router } = renderApp({ path: '/student', role: 'student' });
     const nav = screen.getAllByRole('navigation', { name: 'Student Portal navigation' })[0]!;
+    expect(within(nav).queryByText('Soon')).not.toBeInTheDocument();
     await user.click(within(nav).getByRole('link', { name: /my classes/i }));
     expect(router.state.location.pathname).toBe('/student/classes');
-    expect(await screen.findByText(/not built yet · planned for phase 4/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My classes', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText(/not built yet/i)).not.toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /my classes/i })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('My classes');
   });

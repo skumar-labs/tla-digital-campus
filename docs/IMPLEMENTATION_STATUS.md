@@ -1,14 +1,14 @@
 # Implementation status
 
-Phase 3 (Teacher Portal) is implemented and verified, and is awaiting owner review. It is **not committed**. Phase 4 has not started.
+Phase 4 (Student Portal and end-to-end integration) is implemented and verified, and is awaiting owner review. It is **not committed**. Phase 5 has not started.
 
 | Phase | Status | Verification |
 |---|---|---|
 | 0 Plan | Done (approved 2026-12-09) | Planning only |
 | 1 Foundation | Done (committed at owner request) | typecheck, lint, format, 211 unit/UI tests, build, 7 browser tests: all passing |
 | 2 Admin | Done (committed and pushed to `phase-2-admin` at owner request) | typecheck, lint, format, 296 unit/UI tests, build, 18 browser tests: all passing |
-| 3 Teacher | Done, awaiting review (2026-12-10) | typecheck, lint, format, 331 unit/UI tests, build, 24 browser tests: all passing (details below) |
-| 4 Student integration | Pending | Not run |
+| 3 Teacher | Done (committed as `b7e7d05` and pushed to `phase-3-teacher` at owner request) | typecheck, lint, format, 331 unit/UI tests, build, 24 browser tests: all passing |
+| 4 Student integration | Done, awaiting review (2026-12-10), not committed | typecheck, lint, format, 361 unit/UI tests, build, 35 browser tests (3 skipped by design): all passing (details below) |
 | 5 QA | Pending | Not run |
 
 ## Launch locally
@@ -18,9 +18,104 @@ npm ci
 npm run dev        # open the URL Vite prints, usually http://localhost:5173
 ```
 
+## Phase 4: Student Portal and end-to-end integration
+
+All student screens are built. No placeholder screens or "Soon" tags remain in any portal. The QA report is [qa/phase-4/QA_REPORT.md](qa/phase-4/QA_REPORT.md).
+
+### Routes
+| Route | What it does |
+|---|---|
+| `/student` | Greeting with the student's learning goal. Content in order: **next lesson** (course, teacher, Toronto date and time, duration, format, pending-request badge, *Request reschedule* when eligible, *View lesson details*); figures that link onward (lessons completed, homework to do, feedback received); *Your tasks* (homework due soonest first, overdue flagged, and pending requests to track); latest feedback; latest progress check; latest lesson notes. The balance due comes last, as a secondary strip. All figures are derived from state. Empty states cover every card |
+| `/student/classes` | Filters with counts, kept in `?show=`: Upcoming (default), Previous, Cancelled, All. Lessons grouped by Toronto day, each with a student-friendly status (Upcoming, In progress, Notes pending, Attended, Missed, Cancelled) and a "Reschedule requested" badge |
+| `/student/classes/:sessionId` | Guarded: another student's class shows "Class not available". Details: Toronto time, duration, course, language and level, teacher, format (a simulated room reference and a *Join class (simulated)* dialog for online classes; the fictional studio location for in person), attendance and cancellation info. A reschedule card holds the request history with statuses and the academy's notes, plus *Request a new time* when eligible. Also lesson notes and homework from this lesson. `?reschedule=1` opens the request dialog |
+| Request a new time (dialog) | Up to 8 suggested free slots from tomorrow onward, at most 2 per day over 14 days. Each is inside the teacher's hours and clear of teacher and student conflicts, and keeps the class length. Or *Another time* (date and start time) with a live check and the teacher's weekly hours listed. Reason required. A review step (current → requested) comes before *Send request* |
+| `/student/homework` | Filters (`?show=`): To do, Submitted, Reviewed, All, with an overdue badge. `?homework=` opens details: instructions, the source lesson, the response form (counter, validation, then a confirmation step), the submitted response and time (with a late note), and teacher feedback with the internal score |
+| `/student/progress` | Courses and goals with attendance; latest assessment as labelled 1–5 meters, with observation and next goal; *Skills over time* (one small line chart per skill, plotted points only, a table alternative, a course picker when there are several enrolments, shown with 2+ entries); assessment history; completed lessons. Rubric note on the page: not a CEFR level or an exam result |
+| `/student/payments` | Read-only. Balance due, next due, paid to date; a note explaining that the academy records payments; invoices (unpaid first) with status and a "partially paid" tag where it applies; `?invoice=` details with payments; payment history. **No pay button.** Another student's invoice shows "Invoice not available" |
+| `/student/notifications` | The shared notifications page, scoped to the student. *Open* marks the notification read and goes to the specific class, homework or invoice. Simulated reminders are labelled "Simulated · not sent" |
+
+### Domain and service
+- New `src/domain/learning.ts`, all pure:
+  - `requestReschedule` checks, in order:
+    - Student actor and their own class (FORBIDDEN).
+    - The class is still scheduled and has not started (INVALID_TRANSITION).
+    - No pending request already exists (DUPLICATE).
+    - The time is valid, changed and in the future.
+    - The same duration, inside the teacher's availability (no override for students), with no teacher or student conflict.
+    - A reason of 3–500 characters.
+  - On success it creates a pending request, notifies the admin (linking to `/admin/requests`) and logs an activity. **The session itself is not changed.**
+  - `submitHomework`:
+    - Student actor and their own homework only.
+    - Assigned → submitted only: a resubmission is DUPLICATE, and reviewed work is INVALID_TRANSITION.
+    - Response of 3–4000 characters. Late submissions are accepted and flagged.
+    - Notifies the teacher (linking to the homework) and logs an activity.
+  - Also: `checkRescheduleEligibility`, `checkStudentProposal`, `suggestRescheduleSlots`, `pendingRequestFor`, `requestsForSession` and `studentLearningSummary`.
+- Existing approval, decline and cancellation commands (Phase 2) are reused unchanged in their rules. Approval re-checks against the latest state, keeps the session ID and notifies student and teacher. Cancelling a class closes its pending request. Student notification links now open the specific class (`/student/classes/:id`).
+- `campusService` adds `requestReschedule` and `submitHomework`. It is still the only write path; no new store or mock data was introduced.
+
+### Phase 4 decisions and assumptions
+- **Reason required** (3–500 characters) for a reschedule request; it is shown to the admin.
+- **No withdrawal** of a pending request: the specification does not define one. A student waits for the decision. A cancelled class closes the request automatically.
+- **Notice period:** the only rule is "before the class starts". Suggestions begin tomorrow, so they are never same-day; a manual time may be later today. The real academy policy is for the owner to define.
+- **No availability override for students**; only the admin has one (Phase 0 decision).
+- **Only the admin is notified of a new request.** The teacher is notified when the request is approved and the class moves.
+- **Homework policy (conservative):** text responses only, no file uploads. One submission, no editing after submitting (a confirmation step says so). Late submissions are allowed and clearly flagged to student and teacher.
+- **Student-friendly status labels** (for example "Notes pending" for a past lesson not yet completed by the teacher) are display only; stored statuses are unchanged.
+- **Progress trends compare entries within one enrolment**, so different courses are never mixed in one line. With fewer than 2 entries the chart is omitted and the history explains why.
+- **Chart design:** small multiples (one forest-green line per skill on a fixed 1–5 axis) instead of four colours in one chart. Identity is carried by the heading, so no colour legend is needed. The chart is hidden from screen readers, and the same data is in a table.
+- **Payments are read-only.** Status precedence is paid → overdue → partial → open, plus a "partially paid" tag on overdue part-paid invoices.
+- **Admin requests page:** its empty state now explains that students request new times from their portal.
+
+### Cross-portal workflows verified
+| Workflow | How it was verified |
+|---|---|
+| A Enrolment | Admin browser test (Phase 2 suite): the new student and booked classes appear in the teacher and student portals, including the student's next-lesson card |
+| B Rescheduling | Browser test (desktop and mobile): Emma's invalid manual time is flagged; she requests a suggested slot; the class keeps its time while pending; the admin approves; Emma's class detail and Sofia's schedule show the new time; Emma's notification. A decline path shows the original time and the academy's reason. Domain and UI tests cover the other invalid proposals (past, unchanged, conflicts, duplicate, other student, approval blocked by a newer booking) |
+| C Teaching loop | Browser test: Sofia completes the lesson with homework and progress → Emma sees notes and a new rating → submits homework → Sofia reviews → Emma sees feedback after a reload → the admin student profile lists the homework |
+| D Payments | Browser test: the admin records a partial payment, and Emma's balance and payment history update; the admin records the rest, and Emma's balance is $0.00 |
+| E Reminder scoping | Browser test and service test: the simulated reminder on Diego's overdue invoice appears only in Diego's notifications, labelled as not sent; Emma sees none |
+| F Persistence and reset | Browser test: reload keeps changes; reset restores the seed (the new homework is gone and the completion lesson awaits again). Service test: after changes in all three portals, reset equals a fresh `createSeed`, with the persona role cleared |
+
+## Phase 4 verification results (actual, 2026-12-10, Windows 10, Node 24.22.0)
+
+| Check | Command | Result |
+|---|---|---|
+| Typecheck | `npm run typecheck` | Pass, 0 errors |
+| Lint | `npm run lint` (`--max-warnings=0`) | Pass, 0 problems |
+| Format | `npm run format:check` | Pass |
+| Unit, service and UI tests | `npm run test` | **23 files, 361 tests passed** (30 new: 15 domain, 5 service, 9 student UI, and 1 net new in the app-shell suite) |
+| Build | `npm run build` | Pass. One 1,406.9 kB JS chunk (402.8 kB gzip); Vite warns about chunk size |
+| Browser tests | `npm run test:e2e` | **35 passed, 3 skipped** (the drawer tests run only on the mobile project, by design). 11 of the passing tests are new in `e2e/student.spec.ts` (6 tests × desktop 1440 and mobile 375, with the drawer test skipped on desktop) |
+| Screenshots | Playwright script against `vite preview` | 18–19 screens × 3 sizes (1440×900, 768×1024, 390×844), saved to `docs/qa/phase-4/screenshots/`. No horizontal overflow and no console errors at any size |
+
+What the tests cover:
+- **Domain:** valid request; outside availability; teacher and student conflicts; past, unchanged and invalid times; reason length; duplicate pending request; other student's class and ineligible classes; approval moving the class and keeping its ID; approval blocked by a newer booking; decline with reason; cancellation closing the request; suggestions (free, inside hours, from tomorrow); homework submission, review and rejections; late submission; learning summary.
+- **Service:** request → approve → store reload; homework → teacher queue → review → student feedback; other personas refused; payments and reminder scoping; full reset after changes in every portal.
+- **UI:** dashboard order, links and scoping; classes filters; class details and the simulated join; the reschedule dialog end to end with the admin view; manual time outside hours; decline notification *Open*; homework validation, confirmation and reviewed feedback; progress page; payments page and another student's invoice.
+- **Browser (desktop and mobile):** workflows B (approve and decline), C with F, D with E, no horizontal overflow on any student page, and mobile drawer navigation with homework submission. The first B and C tests also assert no console errors.
+
+Existing assertions updated because the screens they checked were intentionally replaced (no assertion was weakened):
+- `tests/ui/app-shell.test.tsx`: the test that checked a placeholder page now checks that every portal module is a real screen and that no "Soon" tags remain.
+- `tests/ui/admin-payments.test.tsx` and `e2e/admin.spec.ts`: the student balance and next-lesson checks now read the new dashboard's text, with the same expected values ($0.00; Monday, December 14 · 10:00 AM).
+
+Failures during development, all fixed before the final runs:
+- A domain test counted 2 admin "New reschedule request" notifications because the seed already holds Arjun's; it now filters on Emma's.
+- A UI test lost its page when switching to the admin persona (the role guard redirects, as designed); it now navigates back after restoring the student.
+- The first student browser run had 4 failures (2 tests × 2 projects): a label locator scoped incorrectly, and persona switches attempted while a dialog was still open. The tests now close dialogs first.
+- The screenshot review found two product defects: homework due dates were computed in reverse ("Was due" for future work), and the last chart axis label was clipped. Both were fixed, a regression assertion was added, and the screenshots were recaptured.
+
+Seed state: every test run uses fresh in-memory or fresh-browser seeds. The screenshot script ran in throwaway browser contexts. No persistent demo state was changed, and the preview server was stopped afterwards.
+
+### Remaining for Phase 5 (not started)
+- A full Playwright acceptance suite following DEMO_SCRIPT order, one spec per step, on fresh seeds.
+- An automated accessibility scan (for example axe), a keyboard-only walkthrough and a screen-reader spot check.
+- Route-level code splitting to bring the 1.4 MB chunk under the warning limit.
+- An automated tablet (768px) browser project, and checks in browsers other than Chromium.
+- A final documentation pass (README, status, demo script) with the final screenshots, and a rehearsal checklist.
+
 ## Phase 3: Teacher Portal
 
-All teacher screens are built, and the "Soon" tag is gone from every teacher navigation item. Student screens (Phase 4) are still labelled placeholders, and none were started. The QA report is [qa/phase-3/QA_REPORT.md](qa/phase-3/QA_REPORT.md).
+All teacher screens are built, and the "Soon" tag is gone from every teacher navigation item. At the time, student screens (Phase 4) were still labelled placeholders. The QA report is [qa/phase-3/QA_REPORT.md](qa/phase-3/QA_REPORT.md).
 
 ### Routes
 | Route | What it does |
@@ -103,7 +198,7 @@ Failures during development, all fixed before the final runs:
 
 Seed state: every test run uses fresh in-memory or fresh-browser seeds. The screenshot script ran in a throwaway browser context. No persistent demo state was changed, and the preview server was stopped afterwards.
 
-## Phase 4 readiness
+## Phase 4 readiness (as recorded at the end of Phase 3; now delivered, see Phase 4 above)
 
 Ready to start once Phase 3 is reviewed:
 - **Seeds:** `hw-emma-weekend` (assigned) waits for Emma's text submission, and `ses-emma-reschedule-demo` (Saturday 12:00, Sofia's availability is 10–16) is untouched for the reschedule request.
@@ -175,7 +270,7 @@ Shared UI added: `Field`, `DomainErrorAlert`, `useCommand` (blocks double submit
 | `/admin/settings` | **Built.** Seed reference date, freshness, confirmed reset, stored record counts, about-the-demo notes |
 | Admin: `students`, `students/new`, `students/:studentId`, `enrol`, `teachers`, `teachers/:teacherId`, `courses`, `calendar`, `requests`, `payments` | **Placeholder (Phase 2).** Labelled "Not built yet · planned for Phase 2". No controls |
 | Teacher: `schedule`, `students`, `students/:studentId`, `homework`, `availability` | **Placeholder (Phase 3)** |
-| Student: `classes`, `classes/:sessionId`, `homework`, `progress`, `payments` | **Placeholder (Phase 4)** |
+| Student: `classes`, `classes/:sessionId`, `homework`, `progress`, `payments` | Placeholder in Phase 1; **built in Phase 4** |
 | `*` | Not-found page |
 
 Placeholder items show a quiet "Soon" tag in the sidebar.
@@ -351,11 +446,11 @@ Development:
 - @playwright/test 1.65.2 (Chromium downloaded by `npx playwright install chromium`)
 - @types/react 19.3.3, @types/react-dom 19.3.0, @types/node 26.6.11
 
-**Phase 2 added no dependencies.** It is the first phase to use react-hook-form, @hookform/resolvers and zod (admin forms). recharts is still unused until the Phase 4 progress chart.
+**Phase 2 added no dependencies.** It is the first phase to use react-hook-form, @hookform/resolvers and zod (admin forms). **Phases 3 and 4 added no dependencies either.** Phase 4 is the first to use recharts (the student progress chart).
 
 ## Decisions and assumptions
 All Phase 0 decisions stand:
-- Git is initialized. Commits are made only when the owner asks. Phases 1 and 2 were committed on request (Phase 2 also pushed to `phase-2-admin`). Phase 3 is **not committed**.
+- Git is initialized. Commits are made only when the owner asks. Phases 1–3 were committed on request (Phase 2 pushed to `phase-2-admin`, Phase 3 to `phase-3-teacher`). Phase 4 is **not committed**.
 - The admin can override availability with a warning, but double-booking is always blocked.
 - Invoice status precedence is paid → overdue → partial → open.
 - Emma's completion lesson is on the previous weekday.
@@ -400,11 +495,9 @@ Phase 3:
 - **The admin calendar was refactored** to share the new week grid with the teacher schedule. Its behaviour and tests are unchanged.
 
 ## Known limitations
-- **Later-phase screens:** the student screens (Phase 4) are still labelled placeholders. Until they are built:
-  - Students cannot submit reschedule requests or homework responses from the UI. The admin queue uses seeded requests, and teacher review uses Mei's seeded submission.
-  - DEMO_SCRIPT Step 3, and the student half of Step 4, can't yet be shown end to end.
+- **Student workflow limits:** a pending reschedule request cannot be withdrawn, and submitted homework cannot be edited or resubmitted. There are no file uploads, and online classes have no real meeting link (the join is simulated). Students cannot pay in the app.
 - **Teacher workflow limits:** a completed lesson cannot be edited or reopened, and reviewed feedback cannot be revised. Homework and progress entries cannot be deleted. Lesson notes are plain text.
-- **Bundle size:** one 942.5 kB JS chunk (274.0 kB gzip). Route-level code splitting is planned for Phase 5.
+- **Bundle size:** one 1,406.9 kB JS chunk (402.8 kB gzip), larger since Recharts is now used. Route-level code splitting is planned for Phase 5.
 - **Accessibility:** checked with jsx-a11y lint, Radix focus management, computed contrast and keyboard-operable tabs and dialogs. Unit and browser tests use accessible names and roles. A full keyboard-only walkthrough, screen-reader testing and an automated axe scan have **not** been done.
 - **Tablet (768px)** was reviewed by screenshot only. There is no automated tablet browser test.
 - **Full-page mobile screenshots** show the sticky header part-way down the page. This is an artifact of full-page capture, not a layout problem.
@@ -417,3 +510,4 @@ Phase 3:
 - Phase 1: see "Phase 1 verification results" above (211 unit/UI tests, 7 browser tests).
 - Phase 2: see "Phase 2 verification results" above (296 unit/UI tests, 18 browser tests). An earlier full browser run during development had 6 failures (locator ambiguity and a dialog overlay); all were fixed before the final run.
 - Phase 3: see "Phase 3 verification results" above (331 unit/UI tests, 24 browser tests passed and 2 skipped by design). Development runs had test failures caused by locators and assumptions in the tests, plus one product defect (a stale validation summary); all were fixed before the final run.
+- Phase 4: see "Phase 4 verification results" above (361 unit/UI tests, 35 browser tests passed and 3 skipped by design). Development runs had test failures caused by locators, persona switching and a seed assumption, plus two product defects found in screenshot review (reversed homework due labels, a clipped chart label); all were fixed before the final run.

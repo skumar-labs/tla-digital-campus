@@ -16,6 +16,11 @@ import { TeacherProfilePage } from '@/features/admin/teachers/TeacherProfilePage
 import { TeachersPage } from '@/features/admin/teachers/TeachersPage';
 import { NotFoundPage } from '@/features/shared/NotFoundPage';
 import { NotificationsPage } from '@/features/shared/NotificationsPage';
+import { StudentClassesPage } from '@/features/student/classes/StudentClassesPage';
+import { StudentClassPage } from '@/features/student/classes/StudentClassPage';
+import { StudentHomeworkPage } from '@/features/student/homework/StudentHomeworkPage';
+import { StudentPaymentsPage } from '@/features/student/payments/StudentPaymentsPage';
+import { StudentProgressPage } from '@/features/student/progress/StudentProgressPage';
 import { StudentDashboard } from '@/features/student/StudentDashboard';
 import { TeacherAvailabilityPage } from '@/features/teacher/availability/TeacherAvailabilityPage';
 import { TeacherHomeworkPage } from '@/features/teacher/homework/TeacherHomeworkPage';
@@ -51,6 +56,11 @@ const SCREENS: Record<string, ReactNode> = {
   '/teacher/availability': <TeacherAvailabilityPage />,
   '/teacher/notifications': <NotificationsPage />,
   '/student': <StudentDashboard />,
+  '/student/classes': <StudentClassesPage />,
+  '/student/classes/:sessionId': <StudentClassPage />,
+  '/student/homework': <StudentHomeworkPage />,
+  '/student/progress': <StudentProgressPage />,
+  '/student/payments': <StudentPaymentsPage />,
   '/student/notifications': <NotificationsPage />,
 };
 

@@ -70,7 +70,9 @@ test('register, enrol with a weekly schedule, and see it in every portal after a
 
   await switchPersona(page, /zara okonkwo/i);
   await expect(page.getByRole('heading', { name: 'Hello, Zara' })).toBeVisible();
-  await expect(page.getByText('Mon 10:00 AM')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Next lesson' })).toContainText(
+    'Monday, December 14 · 10:00 AM',
+  );
   expect(errors).toEqual([]);
 });
 
@@ -111,7 +113,7 @@ test('Emma pays in two parts and Diego gets a simulated reminder', async ({ page
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await switchPersona(page, /emma wilson/i);
-  await expect(page.getByRole('link', { name: /^Balance due \$0\.00/ })).toBeVisible();
+  await expect(page.getByText(/^Balance due:/)).toHaveText('Balance due: $0.00');
 });
 
 test('cancel a class from the calendar with a confirmation', async ({ page }) => {

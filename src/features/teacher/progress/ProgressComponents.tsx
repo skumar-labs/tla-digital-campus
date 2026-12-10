@@ -75,9 +75,15 @@ function Change({ value, skill }: { value: number | null; skill: Skill }) {
 }
 
 /** Progress entries newest first, with the change per skill against the previous entry. */
-export function ProgressHistory({ entries }: { entries: ProgressEntry[] }) {
+export function ProgressHistory({
+  entries,
+  emptyDescription = 'Record one after a lesson.',
+}: {
+  entries: ProgressEntry[];
+  emptyDescription?: string;
+}) {
   if (entries.length === 0)
-    return <EmptyState title="No progress entries yet" description="Record one after a lesson." />;
+    return <EmptyState title="No progress entries yet" description={emptyDescription} />;
   const rows = ratingChanges(entries).reverse();
   return (
     <ol className="divide-y divide-border" aria-label="Progress history">

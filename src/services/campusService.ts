@@ -46,6 +46,12 @@ import {
   type ReviewHomeworkInput,
 } from '@/domain/teaching';
 import type { AvailabilityWindowInput } from '@/domain/teachers';
+import {
+  requestReschedule,
+  submitHomework,
+  type RescheduleRequestInput,
+  type SubmitHomeworkInput,
+} from '@/domain/learning';
 import type { CampusStore } from '@/store/campusStore';
 import { actorOf, type PersonaStore } from '@/store/personaStore';
 
@@ -89,6 +95,9 @@ export interface CampusService {
   reviewHomework(input: ReviewHomeworkInput): Promise<ServiceResult<Homework>>;
   recordProgress(input: RecordProgressInput): Promise<ServiceResult<ProgressEntry>>;
   updateMyAvailability(windows: AvailabilityWindowInput[]): Promise<ServiceResult<Teacher>>;
+  // Student commands (own records only; nothing changes a class until the academy decides).
+  requestReschedule(input: RescheduleRequestInput): Promise<ServiceResult<RescheduleRequest>>;
+  submitHomework(input: SubmitHomeworkInput): Promise<ServiceResult<Homework>>;
   /** Replaces every record with a fresh deterministic seed and restores default personas. */
   resetDemo(): Promise<ServiceResult>;
 }
@@ -141,6 +150,8 @@ export function createCampusService({
     reviewHomework: (input) => execute((d, c) => reviewHomework(d, c, input)),
     recordProgress: (input) => execute((d, c) => recordProgress(d, c, input)),
     updateMyAvailability: (windows) => execute((d, c) => updateOwnAvailability(d, c, windows)),
+    requestReschedule: (input) => execute((d, c) => requestReschedule(d, c, input)),
+    submitHomework: (input) => execute((d, c) => submitHomework(d, c, input)),
     resetDemo: async () => {
       campusStore.getState().replaceData(createSeed(clock));
       personaStore.getState().resetPersonas();
