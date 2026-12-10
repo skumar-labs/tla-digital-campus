@@ -32,14 +32,21 @@ function inRange(s: ClassSession, range: { startUtc: string; endUtc: string }): 
 export interface TeacherOverview {
   todaySessions: ClassSession[];
   upcomingSessions: ClassSession[];
+  /** The next scheduled lesson that has not started yet. */
+  nextSession: ClassSession | null;
   /** Scheduled classes that have already started and can be completed. */
   awaitingCompletion: ClassSession[];
   assignedStudentIds: string[];
   homeworkToReview: number;
+  /** Assigned homework past its due date (derived). */
+  homeworkOverdue: number;
+  completedThisWeek: number;
 }
 
 export function teacherOverview(data: CampusData, teacherId: string, now: Date): TeacherOverview {
-  const today = torontoDayRangeUtc(torontoDateOf(now));
+  const todayDate = torontoDateOf(now);
+  const today = torontoDayRangeUtc(todayDate);
+  const week = torontoRangeUtc(startOfWeekIsoDate(todayDate), 7);
   const mine = Object.values(data.sessions)
     .filter((s) => s.teacherId === teacherId && s.status !== 'cancelled')
     .sort((a, b) => a.startsAtUtc.localeCompare(b.startsAtUtc));
@@ -57,6 +64,8 @@ export function teacherOverview(data: CampusData, teacherId: string, now: Date):
           s.status === 'scheduled' && new Date(s.startsAtUtc).getTime() >= new Date(today.endUtc).getTime(),
       )
       .slice(0, 5),
+    nextSession:
+      mine.find((s) => s.status === 'scheduled' && new Date(s.startsAtUtc).getTime() > nowMs) ?? null,
     awaitingCompletion: mine.filter(
       (s) => s.status === 'scheduled' && new Date(s.startsAtUtc).getTime() <= nowMs,
     ),
@@ -64,6 +73,10 @@ export function teacherOverview(data: CampusData, teacherId: string, now: Date):
     homeworkToReview: Object.values(data.homework).filter(
       (h) => h.teacherId === teacherId && h.status === 'submitted',
     ).length,
+    homeworkOverdue: Object.values(data.homework).filter(
+      (h) => h.teacherId === teacherId && h.status === 'assigned' && h.dueDate < todayDate,
+    ).length,
+    completedThisWeek: mine.filter((s) => s.status === 'completed' && inRange(s, week)).length,
   };
 }
 
@@ -74,6 +87,8 @@ export interface StudentOverview {
   homeworkReviewed: number;
   outstandingBalanceCents: number;
   latestFeedback: { title: string; feedback: string } | null;
+  /** Most recently completed lesson that has student-visible notes. */
+  latestLessonNotes: ClassSession | null;
 }
 
 export function studentOverview(data: CampusData, studentId: string, now: Date): StudentOverview {
@@ -101,6 +116,10 @@ export function studentOverview(data: CampusData, studentId: string, now: Date):
     latestFeedback: reviewed[0]
       ? { title: reviewed[0].title, feedback: reviewed[0].teacherFeedback ?? '' }
       : null,
+    latestLessonNotes:
+      Object.values(data.sessions)
+        .filter((s) => s.studentId === studentId && s.status === 'completed' && s.lessonNotes)
+        .sort((a, b) => b.startsAtUtc.localeCompare(a.startsAtUtc))[0] ?? null,
   };
 }
 

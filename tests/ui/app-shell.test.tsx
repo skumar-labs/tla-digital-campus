@@ -79,13 +79,13 @@ describe('navigation', () => {
   });
 
   it('marks unfinished screens clearly and highlights the active sidebar item', async () => {
-    const { user, router } = renderApp({ path: '/teacher', role: 'teacher' });
-    const nav = screen.getAllByRole('navigation', { name: 'Teacher Portal navigation' })[0]!;
-    await user.click(within(nav).getByRole('link', { name: /my schedule/i }));
-    expect(router.state.location.pathname).toBe('/teacher/schedule');
-    expect(await screen.findByText(/not built yet · planned for phase 3/i)).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: /my schedule/i })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('My schedule');
+    const { user, router } = renderApp({ path: '/student', role: 'student' });
+    const nav = screen.getAllByRole('navigation', { name: 'Student Portal navigation' })[0]!;
+    await user.click(within(nav).getByRole('link', { name: /my classes/i }));
+    expect(router.state.location.pathname).toBe('/student/classes');
+    expect(await screen.findByText(/not built yet · planned for phase 4/i)).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /my classes/i })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('My classes');
   });
 
   it('shows parent breadcrumbs on detail screens', async () => {

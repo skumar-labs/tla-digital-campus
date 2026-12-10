@@ -23,6 +23,8 @@ export function StudentDashboard() {
   if (!student) return null;
   const next = overview.nextSession;
   const nextTeacher = next ? data.teachers[next.teacherId] : undefined;
+  const notes = overview.latestLessonNotes;
+  const notesTeacher = notes ? data.teachers[notes.teacherId] : undefined;
 
   return (
     <>
@@ -99,6 +101,27 @@ export function StudentDashboard() {
             </div>
           ) : (
             <EmptyState title="No feedback yet" description="Reviewed homework will appear here." />
+          )}
+        </Card>
+        <Card className="lg:col-span-3">
+          <CardHeader className="pb-3">
+            <CardTitle>Latest lesson notes</CardTitle>
+            {notes && (
+              <CardDescription>
+                {data.courses[notes.courseId]?.name ?? 'Lesson'} ·{' '}
+                {formatToronto(notes.startsAtUtc, 'EEE MMM d, h:mm a')}
+                {notesTeacher && ` · ${fullName(notesTeacher)}`}
+                {notes.attendance === 'absent' && ' · Marked absent'}
+              </CardDescription>
+            )}
+          </CardHeader>
+          {notes ? (
+            <p className="whitespace-pre-line px-5 pb-5 text-sm">{notes.lessonNotes}</p>
+          ) : (
+            <EmptyState
+              title="No lesson notes yet"
+              description="Notes appear here after your teacher completes a lesson."
+            />
           )}
         </Card>
       </div>

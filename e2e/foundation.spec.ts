@@ -59,7 +59,7 @@ test('mobile navigation drawer opens, navigates and closes', async ({ page, isMo
   await drawer.getByRole('link', { name: /availability/i }).click();
   await expect(page).toHaveURL(/\/teacher\/availability$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByText(/not built yet · planned for phase 3/i)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Availability', level: 1 })).toBeVisible();
 });
 
 test('reset requires confirmation and returns to persona selection', async ({ page }) => {

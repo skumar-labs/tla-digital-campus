@@ -8,8 +8,10 @@ import type {
   ClassSession,
   Course,
   Enrolment,
+  Homework,
   Invoice,
   Payment,
+  ProgressEntry,
   RescheduleRequest,
   Student,
   Teacher,
@@ -32,6 +34,18 @@ import {
 import { createInvoice, recordPayment, sendPaymentReminder, type InvoiceInput } from '@/domain/billing';
 import type { PaymentInput } from '@/domain/invoices';
 import { createEnrolment, type EnrolmentInput } from '@/domain/enrolment';
+import {
+  assignHomework,
+  completeSession,
+  recordProgress,
+  reviewHomework,
+  updateOwnAvailability,
+  type AssignHomeworkInput,
+  type CompletionInput,
+  type RecordProgressInput,
+  type ReviewHomeworkInput,
+} from '@/domain/teaching';
+import type { AvailabilityWindowInput } from '@/domain/teachers';
 import type { CampusStore } from '@/store/campusStore';
 import { actorOf, type PersonaStore } from '@/store/personaStore';
 
@@ -69,6 +83,12 @@ export interface CampusService {
   createInvoice(input: InvoiceInput): Promise<ServiceResult<Invoice>>;
   recordPayment(input: PaymentInput): Promise<ServiceResult<Payment>>;
   sendPaymentReminder(invoiceId: string): Promise<ServiceResult>;
+  // Teacher commands (the acting teacher must own the records).
+  completeLesson(input: CompletionInput): Promise<ServiceResult<ClassSession>>;
+  assignHomework(input: AssignHomeworkInput): Promise<ServiceResult<Homework>>;
+  reviewHomework(input: ReviewHomeworkInput): Promise<ServiceResult<Homework>>;
+  recordProgress(input: RecordProgressInput): Promise<ServiceResult<ProgressEntry>>;
+  updateMyAvailability(windows: AvailabilityWindowInput[]): Promise<ServiceResult<Teacher>>;
   /** Replaces every record with a fresh deterministic seed and restores default personas. */
   resetDemo(): Promise<ServiceResult>;
 }
@@ -116,6 +136,11 @@ export function createCampusService({
     createInvoice: (input) => execute((d, c) => createInvoice(d, c, input)),
     recordPayment: (input) => execute((d, c) => recordPayment(d, c, input)),
     sendPaymentReminder: (id) => execute((d, c) => sendPaymentReminder(d, c, id)),
+    completeLesson: (input) => execute((d, c) => completeSession(d, c, input)),
+    assignHomework: (input) => execute((d, c) => assignHomework(d, c, input)),
+    reviewHomework: (input) => execute((d, c) => reviewHomework(d, c, input)),
+    recordProgress: (input) => execute((d, c) => recordProgress(d, c, input)),
+    updateMyAvailability: (windows) => execute((d, c) => updateOwnAvailability(d, c, windows)),
     resetDemo: async () => {
       campusStore.getState().replaceData(createSeed(clock));
       personaStore.getState().resetPersonas();

@@ -17,6 +17,11 @@ import { TeachersPage } from '@/features/admin/teachers/TeachersPage';
 import { NotFoundPage } from '@/features/shared/NotFoundPage';
 import { NotificationsPage } from '@/features/shared/NotificationsPage';
 import { StudentDashboard } from '@/features/student/StudentDashboard';
+import { TeacherAvailabilityPage } from '@/features/teacher/availability/TeacherAvailabilityPage';
+import { TeacherHomeworkPage } from '@/features/teacher/homework/TeacherHomeworkPage';
+import { TeacherSchedulePage } from '@/features/teacher/schedule/TeacherSchedulePage';
+import { TeacherStudentPage } from '@/features/teacher/students/TeacherStudentPage';
+import { TeacherStudentsPage } from '@/features/teacher/students/TeacherStudentsPage';
 import { TeacherDashboard } from '@/features/teacher/TeacherDashboard';
 import { WelcomePage } from '@/features/welcome/WelcomePage';
 import { NAVIGATION, ROLE_HOME } from './navigation';
@@ -39,6 +44,11 @@ const SCREENS: Record<string, ReactNode> = {
   '/admin/settings': <SettingsPage />,
   '/admin/notifications': <NotificationsPage />,
   '/teacher': <TeacherDashboard />,
+  '/teacher/schedule': <TeacherSchedulePage />,
+  '/teacher/students': <TeacherStudentsPage />,
+  '/teacher/students/:studentId': <TeacherStudentPage />,
+  '/teacher/homework': <TeacherHomeworkPage />,
+  '/teacher/availability': <TeacherAvailabilityPage />,
   '/teacher/notifications': <NotificationsPage />,
   '/student': <StudentDashboard />,
   '/student/notifications': <NotificationsPage />,
