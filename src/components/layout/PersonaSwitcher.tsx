@@ -14,10 +14,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { DEFAULT_PERSONAS } from '@/data/seed';
 import { fullName } from '@/domain/names';
 import type { Role } from '@/domain/types';
 import { useCampusData, usePersona } from '@/store/hooks';
 import { usePersonaIdentity } from '@/store/usePersonaIdentity';
+
+/** Marks the personas used by the main demo walkthrough (Emma and Sofia). */
+function DemoJourneyTag() {
+  return (
+    <span className="ml-auto rounded-full bg-gold-soft px-2 py-0.5 text-[0.6875rem] font-medium text-gold-ink">
+      demo journey
+    </span>
+  );
+}
 
 /** Value encoding for the radio group: "admin", "teacher:<id>", "student:<id>". */
 function encode(role: Role | null, id: string | null): string {
@@ -68,17 +78,22 @@ export function PersonaSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2.5 text-left shadow-card transition-colors hover:bg-muted data-[state=open]:bg-muted"
-        aria-label={`Demo persona: ${identity.name} (${ROLE_LABEL[identity.role]}). Switch persona`}
-      >
+      {/*
+        The accessible name comes from the content (no aria-label), so it always contains the
+        visible text (WCAG 2.5.3 Label in Name). The initials are decorative and hidden; on
+        small screens the name and role stay available to screen readers via sr-only.
+      */}
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2.5 text-left shadow-card transition-colors hover:bg-muted data-[state=open]:bg-muted">
         <Avatar initials={identity.initials} />
-        <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-          <span className="max-w-40 truncate text-sm font-medium">{identity.name}</span>
+        {/* The {' '} text nodes keep words apart in the computed name; flex layout ignores them. */}
+        <span className="sr-only">Demo persona:</span>{' '}
+        <span className="sr-only leading-tight sm:not-sr-only sm:flex sm:min-w-0 sm:flex-col">
+          <span className="max-w-40 truncate text-sm font-medium">{identity.name}</span>{' '}
           <span className="text-xs text-muted-foreground">
             Viewing as {ROLE_LABEL[identity.role].toLowerCase()}
           </span>
-        </span>
+        </span>{' '}
+        <span className="sr-only">Switch persona</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
@@ -97,8 +112,10 @@ export function PersonaSwitcher() {
           {teachers.map((t) => (
             <DropdownMenuRadioItem key={t.id} value={encode('teacher', t.id)}>
               {fullName(t)}
-              {t.status !== 'active' && (
+              {t.status !== 'active' ? (
                 <span className="ml-auto text-xs text-muted-foreground">inactive</span>
+              ) : (
+                t.id === DEFAULT_PERSONAS.teacherId && <DemoJourneyTag />
               )}
             </DropdownMenuRadioItem>
           ))}
@@ -106,8 +123,10 @@ export function PersonaSwitcher() {
           {students.map((s) => (
             <DropdownMenuRadioItem key={s.id} value={encode('student', s.id)}>
               {fullName(s)}
-              {s.status !== 'active' && (
+              {s.status !== 'active' ? (
                 <span className="ml-auto text-xs text-muted-foreground">{s.status}</span>
+              ) : (
+                s.id === DEFAULT_PERSONAS.studentId && <DemoJourneyTag />
               )}
             </DropdownMenuRadioItem>
           ))}

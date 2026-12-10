@@ -27,17 +27,26 @@ export function ResetDemoDialog({
   const service = useCampusService();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   async function handleReset() {
-    const result = await service.resetDemo();
-    if (result.ok) {
-      toast.success(result.value.message, {
-        description: 'Fresh fictional data was generated around today’s date.',
-      });
-      setOpen(false);
-      navigate('/', { replace: true });
-    } else {
-      toast.error(result.error.message);
+    if (resetting) return;
+    setResetting(true);
+    try {
+      const result = await service.resetDemo();
+      if (result.ok) {
+        toast.success(result.value.message, {
+          description: 'Fresh fictional data was generated around today’s date.',
+        });
+        setOpen(false);
+        navigate('/', { replace: true });
+      } else {
+        toast.error(result.error.message);
+      }
+    } catch (thrown) {
+      toast.error(thrown instanceof Error ? thrown.message : 'The demo data could not be reset.');
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -60,6 +69,7 @@ export function ResetDemoDialog({
           <AlertDialogCancel>Keep my changes</AlertDialogCancel>
           <AlertDialogAction
             destructive
+            disabled={resetting}
             onClick={(event) => {
               event.preventDefault();
               void handleReset();

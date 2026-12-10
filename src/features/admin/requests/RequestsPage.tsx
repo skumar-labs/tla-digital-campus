@@ -132,7 +132,7 @@ export function RequestsPage() {
                         <p className="font-semibold">
                           {student ? (
                             <Link
-                              className="text-forest underline-offset-4 hover:underline"
+                              className="text-forest underline decoration-forest/40 underline-offset-4 hover:decoration-forest"
                               to={`/admin/students/${student.id}`}
                             >
                               {fullName(student)}

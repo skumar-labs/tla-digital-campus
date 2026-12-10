@@ -59,8 +59,10 @@ export function WeekGrid({
                       className={cn(
                         'w-full rounded-md border-l-4 bg-card p-2 text-left text-xs shadow-card transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                         s.status === 'scheduled' && (awaiting ? 'border-warning' : 'border-forest'),
-                        s.status === 'completed' && 'border-success opacity-80',
-                        s.status === 'cancelled' && 'border-danger opacity-70',
+                        // Past and cancelled classes recede through a muted background, not
+                        // opacity, so their text keeps AA contrast.
+                        s.status === 'completed' && 'border-success bg-muted/70',
+                        s.status === 'cancelled' && 'border-danger bg-muted/70',
                       )}
                     >
                       <span className="flex items-center gap-1 font-semibold tabular-nums">

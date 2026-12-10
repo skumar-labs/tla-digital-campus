@@ -9,9 +9,12 @@ export function EmptyState({
   description,
   action,
   className,
+  titleAs: Title = 'p',
 }: {
   icon?: LucideIcon;
   title: string;
+  /** Use 'h1' when the empty state is the whole page (for example, not found). */
+  titleAs?: 'p' | 'h1' | 'h2';
   description?: ReactNode;
   action?: ReactNode;
   className?: string;
@@ -21,7 +24,7 @@ export function EmptyState({
       <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-forest-soft text-forest">
         <Icon className="size-5" aria-hidden />
       </span>
-      <p className="font-medium">{title}</p>
+      <Title className={Title === 'h1' ? 'text-lg font-semibold' : 'font-medium'}>{title}</Title>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -32,8 +35,10 @@ export function ErrorState({
   title = 'Something went wrong',
   description,
   action,
+  titleAs: Title = 'p',
 }: {
   title?: string;
+  titleAs?: 'p' | 'h1' | 'h2';
   description?: ReactNode;
   action?: ReactNode;
 }) {
@@ -42,7 +47,7 @@ export function ErrorState({
       <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-5" aria-hidden />
       </span>
-      <p className="font-medium">{title}</p>
+      <Title className={Title === 'h1' ? 'text-lg font-semibold' : 'font-medium'}>{title}</Title>
       {description && <p className="max-w-md text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>

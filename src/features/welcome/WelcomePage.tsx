@@ -1,11 +1,13 @@
-import { ArrowRight, GraduationCap, LayoutDashboard, Presentation } from 'lucide-react';
+import { ArrowRight, GraduationCap, LayoutDashboard, Presentation, Route } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ROLE_HOME, ROLE_LABEL } from '@/app/navigation';
+import { ResetDemoDialog } from '@/components/common/ResetDemoDialog';
 import { DemoBadge, Wordmark } from '@/components/layout/Brand';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label, NativeSelect } from '@/components/ui/input';
+import { DEFAULT_PERSONAS } from '@/data/seed';
 import { fullName } from '@/domain/names';
 import { useCampusData, usePersona } from '@/store/hooks';
 import { usePersonaIdentity } from '@/store/usePersonaIdentity';
@@ -133,6 +135,7 @@ export function WelcomePage() {
                 {teachers.map((t) => (
                   <option key={t.id} value={t.id}>
                     {fullName(t)}
+                    {t.id === DEFAULT_PERSONAS.teacherId ? ' (demo journey)' : ''}
                   </option>
                 ))}
               </NativeSelect>
@@ -165,6 +168,7 @@ export function WelcomePage() {
                   <option key={s.id} value={s.id}>
                     {fullName(s)}
                     {s.status !== 'active' ? ` (${s.status})` : ''}
+                    {s.id === DEFAULT_PERSONAS.studentId ? ' (demo journey)' : ''}
                   </option>
                 ))}
               </NativeSelect>
@@ -181,6 +185,26 @@ export function WelcomePage() {
             </Button>
           </PersonaCard>
         </div>
+
+        <section
+          aria-labelledby="demo-journey"
+          className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card px-5 py-4 shadow-card sm:flex-row sm:items-center"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold-ink">
+            <Route className="size-4" aria-hidden />
+          </span>
+          <div className="flex-1 text-sm">
+            <h2 id="demo-journey" className="font-medium">
+              Suggested demo journey
+            </h2>
+            <p className="mt-0.5 text-muted-foreground">
+              Start as the admin, then follow <span className="text-foreground">Emma Wilson</span> (student)
+              and <span className="text-foreground">Sofia Martinez</span> (teacher) in Spanish Fluency A1.
+              Switch persona at any time from the avatar menu at the top right.
+            </p>
+          </div>
+          <ResetDemoDialog size="sm" />
+        </section>
 
         <p className="mt-8 max-w-3xl text-sm text-muted-foreground">
           This is a demonstration, not a production system. There is no real sign-in: the persona choice only

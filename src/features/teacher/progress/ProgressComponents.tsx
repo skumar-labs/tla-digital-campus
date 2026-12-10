@@ -55,6 +55,7 @@ function Change({ value, skill }: { value: number | null; skill: Skill }) {
   if (value === null || value === 0) {
     return value === 0 ? (
       <span
+        role="img"
         className="inline-flex items-center text-muted-foreground"
         aria-label={`${SKILL_LABELS[skill]} unchanged`}
       >
@@ -65,6 +66,7 @@ function Change({ value, skill }: { value: number | null; skill: Skill }) {
   const up = value > 0;
   return (
     <span
+      role="img"
       className={cn('inline-flex items-center text-xs font-medium', up ? 'text-success' : 'text-danger')}
       aria-label={`${SKILL_LABELS[skill]} ${up ? 'up' : 'down'} ${Math.abs(value)}`}
     >

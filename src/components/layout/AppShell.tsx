@@ -1,7 +1,9 @@
 import { Bell, ChevronRight, Menu } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { findNavItem, navItemByPath, PORTAL_LABEL, ROLE_HOME } from '@/app/navigation';
+import { preloadPortal } from '@/app/screens';
+import { LoadingState } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { notificationsFor } from '@/domain/access';
@@ -86,6 +88,18 @@ function NotificationBell({ role }: { role: Role }) {
 export function AppShell({ role }: { role: Role }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  // Fetch the rest of this portal's screens once the current page has rendered,
+  // so moving between sections does not wait on the network.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      preloadPortal(role).catch(() => {
+        // A failed prefetch is harmless: the screen is requested again when opened,
+        // and a real load failure is reported by the route error page.
+      });
+    }, 1_000);
+    return () => window.clearTimeout(timer);
+  }, [role]);
+
   return (
     <div className="min-h-dvh lg:pl-64">
       <a
@@ -141,7 +155,9 @@ export function AppShell({ role }: { role: Role }) {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl px-4 py-6 outline-none sm:px-6 lg:py-8"
       >
-        <Outlet />
+        <Suspense fallback={<LoadingState rows={4} label="Loading page" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

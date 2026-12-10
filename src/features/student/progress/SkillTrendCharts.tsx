@@ -13,19 +13,36 @@ const INK_SECONDARY = '#5B6360';
  */
 export function SkillTrendCharts({ entries }: { entries: ProgressEntry[] }) {
   const rows = entries.map((e) => ({ date: formatIsoDate(e.date, 'MMM d'), ...e.ratings }));
+  const first = entries[0];
+  const last = entries.at(-1);
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-hidden>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {SKILLS.map((skill) => (
         <figure key={skill} className="rounded-md border border-border p-3">
           <figcaption className="mb-1 flex items-baseline justify-between text-sm">
             <span className="font-medium">{SKILL_LABELS[skill]}</span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              Latest {entries.at(-1)?.ratings[skill]} / 5
+              Latest {last?.ratings[skill]} / 5
             </span>
+            {first && last && (
+              <span className="sr-only">
+                {`. ${entries.length} assessments: ${first.ratings[skill]} out of 5 on ${formatIsoDate(
+                  first.date,
+                  'MMMM d',
+                )}, ${last.ratings[skill]} out of 5 on ${formatIsoDate(last.date, 'MMMM d')}.`}
+              </span>
+            )}
           </figcaption>
-          <div className="h-36">
+          {/* The plot repeats the caption and the data table, so assistive tech skips it. */}
+          <div className="h-36" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -24 }}>
+              <LineChart
+                data={rows}
+                margin={{ top: 8, right: 12, bottom: 0, left: -24 }}
+                // The plot is hidden from assistive tech (caption and table carry the data),
+                // so it must not take keyboard focus either.
+                accessibilityLayer={false}
+              >
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis
                   dataKey="date"

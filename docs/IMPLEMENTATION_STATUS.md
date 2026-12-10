@@ -1,6 +1,6 @@
 # Implementation status
 
-Phase 4 (Student Portal and end-to-end integration) is implemented and verified, and is awaiting owner review. It is **not committed**. Phase 5 has not started.
+Phase 5 (final QA, polish, performance and demo readiness) is complete and verified, and is awaiting owner review. It is **not committed** and nothing has been deployed. All five build phases are done.
 
 | Phase | Status | Verification |
 |---|---|---|
@@ -8,8 +8,8 @@ Phase 4 (Student Portal and end-to-end integration) is implemented and verified,
 | 1 Foundation | Done (committed at owner request) | typecheck, lint, format, 211 unit/UI tests, build, 7 browser tests: all passing |
 | 2 Admin | Done (committed and pushed to `phase-2-admin` at owner request) | typecheck, lint, format, 296 unit/UI tests, build, 18 browser tests: all passing |
 | 3 Teacher | Done (committed as `b7e7d05` and pushed to `phase-3-teacher` at owner request) | typecheck, lint, format, 331 unit/UI tests, build, 24 browser tests: all passing |
-| 4 Student integration | Done, awaiting review (2026-12-10), not committed | typecheck, lint, format, 361 unit/UI tests, build, 35 browser tests (3 skipped by design): all passing (details below) |
-| 5 QA | Pending | Not run |
+| 4 Student integration | Done (committed as `5444890` and pushed to `phase-4-student` at owner request) | typecheck, lint, format, 361 unit/UI tests, build, 35 browser tests (3 skipped by design): all passing |
+| 5 QA and demo readiness | Done, awaiting review (2026-12-10), not committed | typecheck, lint, format, 365 unit/UI tests, build (no warnings), 114 browser tests: 108 passed, 6 skipped by design, 0 failed (details below) |
 
 ## Launch locally
 
@@ -17,6 +17,65 @@ Phase 4 (Student Portal and end-to-end integration) is implemented and verified,
 npm ci
 npm run dev        # open the URL Vite prints, usually http://localhost:5173
 ```
+
+## Phase 5: Final QA, polish, performance and demo readiness
+
+There are no new business features. The full report, covering baseline, defects, accessibility, responsive checks and measurements, is [qa/phase-5/QA_REPORT.md](qa/phase-5/QA_REPORT.md). The presenter documents are [DEMO_SCRIPT.md](DEMO_SCRIPT.md), [DEMO_READINESS.md](DEMO_READINESS.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
+
+### What changed
+- **Code splitting:**
+  - Every screen is a lazy route (`src/app/screens.ts`), with a loading state inside the shell.
+  - The rest of a portal is prefetched 1 s after it opens.
+  - Recharts loads only on the student progress page, and React sits in its own long-lived vendor chunk.
+  - The largest chunk fell from 1,406.9 kB to 413.0 kB, so the build no longer warns. The warning limit was not changed.
+- **Accessibility:** axe found violations, now fixed:
+  - The persona menu button and *Remind* buttons: visible text was not in their accessible names.
+  - Faded calendar cards: contrast.
+  - Inline links that relied on colour alone.
+  - A prohibited ARIA label on the progress change indicators.
+  - Focusable chart internals hidden from screen readers.
+  - Definition-list markup.
+
+  Dialogs now return focus to whatever opened them, including dialogs opened from a URL. The not-found and error pages have a level-1 heading. Skill charts have a text summary.
+- **Presenter aids:**
+  - The welcome page has a *Suggested demo journey* panel and a confirmed *Reset demo data* button.
+  - The persona menu tags Emma Wilson and Sofia Martinez "demo journey".
+- **Reliability:**
+  - Reset is guarded against double clicks and reports failures.
+  - Marking a notification read reports failures and skips notifications that are already read.
+  - Placeholder machinery was removed, and a test proves every navigation entry has a screen.
+- **Layout:** the admin payments actions no longer crowd or clip the table at laptop widths.
+- **Tests added:**
+  - `e2e/a11y.spec.ts`: axe on 30 pages and 5 dialog states; a keyboard walkthrough; reduced motion.
+  - `e2e/scheduling.spec.ts`: conflicts, working-hours override, editing a class, payment validation, persona isolation.
+  - Payments-table clipping at 1280 and 1440 px.
+  - Unit tests for lazy screens, the welcome journey and reset, and the persona tags.
+- **Test budgets:** long multi-portal browser workflows have a 90 s budget; the old 30 s default failed on a busy machine. No assertion was changed.
+- **Dependency added:** `@axe-core/playwright` 4.14.1 (dev only).
+
+### Phase 5 decisions
+- Screens are prefetched per portal after 1 s, instead of all screens at start-up. A first visit downloads less, and later clicks still feel instant.
+- The persona menu button takes its accessible name from its own text (screen-reader-only words plus the visible name), not an `aria-label`, so the name always contains what is visible.
+- Seed data was reviewed and left unchanged. It covers English, French and Spanish, every homework state and every invoice state, including an overdue part-paid invoice.
+- The data hook still re-renders a screen on any data change. This is unnoticeable at demo scale, so it was not refactored.
+
+## Phase 5 verification results (actual, 2026-12-10, Windows 10, Node 24.22.0)
+
+| Check | Command | Result |
+|---|---|---|
+| Typecheck | `npm run typecheck` | Pass, 0 errors |
+| Lint | `npm run lint` (`--max-warnings=0`) | Pass, 0 problems |
+| Format | `npm run format:check` | Pass |
+| Unit, service and UI tests | `npm run test` | **24 files, 365 tests passed**, 0 skipped |
+| Build | `npm run build` | Pass, **no warnings**. Largest chunks: SkillTrendCharts 413.0 kB (117.3 kB gzip), react-vendor 315.6 kB (99.5 kB gzip), entry 285.3 kB (88.1 kB gzip); CSS 50.8 kB (9.8 kB gzip) |
+| Browser tests | `npm run test:e2e` | **114 tests: 108 passed, 0 failed, 6 skipped by design** (desktop 1440 × 900 and mobile 375 × 812). Skips: the 3 drawer tests on desktop; the keyboard walkthrough and the 2 desktop-width payments-table tests on mobile |
+| Accessibility | axe-core via Playwright | 0 violations (WCAG 2.0, 2.1 and 2.2 A/AA rules) on 30 pages and 5 dialogs, desktop and mobile |
+| Responsive | Playwright script, `vite preview` | 6 sizes (1920, 1440, 1280, 768, 390, 360), 42–43 screens each: no overflow, no clipped tables, no console errors. 125 screenshots in `docs/qa/phase-5/screenshots/` |
+| Static hosting | `vite preview` | Deep links return the app and render the right screen; unknown paths show *Page not found* |
+
+Before this phase, the browser suite had 5 timeouts and the build warned about a 1.4 MB chunk. Failures during the phase, and how each was resolved, are in section 10 of the QA report.
+
+Seed state: every test and screenshot run used fresh browser contexts or in-memory seeds. No persistent demo data was changed. The preview servers were stopped.
 
 ## Phase 4: Student Portal and end-to-end integration
 
@@ -106,7 +165,7 @@ Failures during development, all fixed before the final runs:
 
 Seed state: every test run uses fresh in-memory or fresh-browser seeds. The screenshot script ran in throwaway browser contexts. No persistent demo state was changed, and the preview server was stopped afterwards.
 
-### Remaining for Phase 5 (not started)
+### Remaining for Phase 5 (as recorded at the end of Phase 4; see Phase 5 above for what was done)
 - A full Playwright acceptance suite following DEMO_SCRIPT order, one spec per step, on fresh seeds.
 - An automated accessibility scan (for example axe), a keyboard-only walkthrough and a screen-reader spot check.
 - Route-level code splitting to bring the 1.4 MB chunk under the warning limit.
@@ -446,11 +505,11 @@ Development:
 - @playwright/test 1.65.2 (Chromium downloaded by `npx playwright install chromium`)
 - @types/react 19.3.3, @types/react-dom 19.3.0, @types/node 26.6.11
 
-**Phase 2 added no dependencies.** It is the first phase to use react-hook-form, @hookform/resolvers and zod (admin forms). **Phases 3 and 4 added no dependencies either.** Phase 4 is the first to use recharts (the student progress chart).
+**Phase 2 added no dependencies.** It is the first phase to use react-hook-form, @hookform/resolvers and zod (admin forms). **Phases 3 and 4 added no dependencies either.** Phase 4 is the first to use recharts (the student progress chart). **Phase 5 added one dev dependency:** `@axe-core/playwright` 4.14.1, for automated accessibility scans.
 
 ## Decisions and assumptions
 All Phase 0 decisions stand:
-- Git is initialized. Commits are made only when the owner asks. Phases 1–3 were committed on request (Phase 2 pushed to `phase-2-admin`, Phase 3 to `phase-3-teacher`). Phase 4 is **not committed**.
+- Git is initialized. Commits are made only when the owner asks. Phases 1–4 were committed on request (Phase 2 pushed to `phase-2-admin`, Phase 3 to `phase-3-teacher`, Phase 4 to `phase-4-student`). Phase 5 is **not committed**.
 - The admin can override availability with a warning, but double-booking is always blocked.
 - Invoice status precedence is paid → overdue → partial → open.
 - Emma's completion lesson is on the previous weekday.
@@ -497,9 +556,10 @@ Phase 3:
 ## Known limitations
 - **Student workflow limits:** a pending reschedule request cannot be withdrawn, and submitted homework cannot be edited or resubmitted. There are no file uploads, and online classes have no real meeting link (the join is simulated). Students cannot pay in the app.
 - **Teacher workflow limits:** a completed lesson cannot be edited or reopened, and reviewed feedback cannot be revised. Homework and progress entries cannot be deleted. Lesson notes are plain text.
-- **Bundle size:** one 1,406.9 kB JS chunk (402.8 kB gzip), larger since Recharts is now used. Route-level code splitting is planned for Phase 5.
-- **Accessibility:** checked with jsx-a11y lint, Radix focus management, computed contrast and keyboard-operable tabs and dialogs. Unit and browser tests use accessible names and roles. A full keyboard-only walkthrough, screen-reader testing and an automated axe scan have **not** been done.
-- **Tablet (768px)** was reviewed by screenshot only. There is no automated tablet browser test.
+- **Bundle size:** split by route since Phase 5. The student progress page still loads the 413 kB Recharts chunk (117 kB gzip). Load and interaction times were not measured.
+- **Accessibility:** automated axe scans report 0 violations, and a desktop keyboard walkthrough is automated. **No** screen-reader testing (NVDA, JAWS or VoiceOver) has been done, and not every form has been walked by keyboard by hand. This is not a WCAG conformance claim.
+- **Browsers:** Chromium only. Tablet (768 px) was reviewed by screenshot only; there is no automated tablet browser project.
+- **Hosting:** documented for a domain root only. Hosting under a sub-path would also need the router base path set, which is untested.
 - **Full-page mobile screenshots** show the sticky header part-way down the page. This is an artifact of full-page capture, not a layout problem.
 - **Port 4173:** `npm run test:e2e` now fails with "port in use" if another server is on 4173. Stop it and rerun.
 - **Simulated features:** payments are records of money the academy says it received; no money moves. Reminders and notifications stay in the app.
@@ -511,3 +571,4 @@ Phase 3:
 - Phase 2: see "Phase 2 verification results" above (296 unit/UI tests, 18 browser tests). An earlier full browser run during development had 6 failures (locator ambiguity and a dialog overlay); all were fixed before the final run.
 - Phase 3: see "Phase 3 verification results" above (331 unit/UI tests, 24 browser tests passed and 2 skipped by design). Development runs had test failures caused by locators and assumptions in the tests, plus one product defect (a stale validation summary); all were fixed before the final run.
 - Phase 4: see "Phase 4 verification results" above (361 unit/UI tests, 35 browser tests passed and 3 skipped by design). Development runs had test failures caused by locators, persona switching and a seed assumption, plus two product defects found in screenshot review (reversed homework due labels, a clipped chart label); all were fixed before the final run.
+- Phase 5: see "Phase 5 verification results" above (365 unit/UI tests; 108 browser tests passed, 6 skipped by design). The baseline run had 5 browser timeouts. During the phase, one final run failed every axe page scan on the persona button, one had a mobile axe timeout, and one had a racy keyboard step. All were fixed (details in the Phase 5 QA report, section 10).

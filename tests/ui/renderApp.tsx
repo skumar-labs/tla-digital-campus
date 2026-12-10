@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { App } from '@/app/App';
 import { routes } from '@/app/routes';
+import { preloadAllScreens } from '@/app/screens';
 import type { Role } from '@/domain/types';
 import { createCampusService } from '@/services/campusService';
 import { createCampusStore } from '@/store/campusStore';
@@ -17,6 +18,11 @@ export interface RenderOptions {
   storage?: ReturnType<typeof memoryStorage>;
   now?: string;
 }
+
+// Screens are code-split in the app. Loading them once up front keeps these
+// tests about behaviour rather than chunk timing; a separate test covers the
+// lazy-loading fallback.
+await preloadAllScreens();
 
 /** Renders the real route tree with isolated stores, a fixed clock and in-memory storage. */
 export function renderApp({
