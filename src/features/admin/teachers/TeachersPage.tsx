@@ -1,3 +1,4 @@
+import { PersonAvatar } from '@/components/common/PersonAvatar';
 import { Plus, Search, UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -125,8 +126,9 @@ export function TeachersPage() {
           {rows.map(({ teacher, students, upcoming }) => (
             <li key={teacher.id}>
               <Card className="relative flex h-full flex-col gap-3 p-5 transition-[border-color,box-shadow] hover:border-forest/30 hover:shadow-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <PersonAvatar personId={teacher.id} className="size-12" />
+                  <div className="min-w-0 flex-1">
                     <Link
                       to={`/admin/teachers/${teacher.id}`}
                       className="font-semibold text-forest after:absolute after:inset-0 focus-visible:outline-none"
@@ -135,14 +137,16 @@ export function TeachersPage() {
                     </Link>
                     <p className="truncate text-sm text-muted-foreground">{teacher.email}</p>
                   </div>
-                  <TeacherStatusBadge status={teacher.status} />
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {teacher.languages.map((l) => (
                     <Badge key={l} tone="forest">
                       {LANGUAGE_LABELS[l]}
                     </Badge>
                   ))}
+                  <span className="ml-auto">
+                    <TeacherStatusBadge status={teacher.status} />
+                  </span>
                 </div>
                 <p className="line-clamp-2 text-sm text-muted-foreground">{teacher.bio}</p>
                 <p className="mt-auto text-sm">

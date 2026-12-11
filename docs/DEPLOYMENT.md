@@ -65,14 +65,14 @@ The router's base path would also need to be set to match. That has **not** been
 
 ## Data and privacy behaviour
 - All demo data lives in the visitor's own browser (localStorage), separately on each browser and device. Visitors do not see each other's changes.
-- The first visit creates fictional data around that day's Toronto date. *Reset demo data* (on the welcome page or in Admin → Demo settings) restores it.
+- The first visit creates fictional data around that day's Toronto date. *Reset demo data* (on the sign-in page or in Admin → Demo settings) restores it.
 - Clearing site data, or a private window, starts fresh.
 - The app makes no network calls beyond loading its own files: no analytics, no third-party fonts (they are bundled) and no APIs.
-- The app has no sign-in. Anyone with the link can use every portal. Share the link only with the intended audience.
+- The demo sign-in is **not security**: its fictional accounts and password are documented, and the check runs in the browser. Anyone with the link can use every portal. Share the link only with the intended audience.
 
 ## Check after publishing
-1. Open the root URL: the welcome page shows the "Demo environment" label.
-2. Enter the Admin Portal, open a student, then **reload**: the same page should come back (this confirms the fallback).
+1. Open the root URL: the sign-in page shows the "Demo environment" label.
+2. Sign in with the **Admin** demo account, open a student, then **reload**: the same page should come back (this confirms the fallback).
 3. Open a made-up path such as `/nothing-here`: the app's *Page not found* page should appear.
 4. Open the browser console: there should be no errors.
 5. Run *Reset demo data* once before presenting.

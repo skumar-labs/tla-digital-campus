@@ -1,3 +1,4 @@
+import { PersonAvatar } from '@/components/common/PersonAvatar';
 import { ArrowLeft, ClipboardPlus, LineChart } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -81,6 +82,7 @@ export function TeacherStudentPage() {
         <ArrowLeft className="size-4" aria-hidden /> My students
       </Link>
       <PageHeader
+        leading={<PersonAvatar personId={student.id} className="size-12 sm:size-14" />}
         title={fullName(student)}
         description={student.email}
         actions={

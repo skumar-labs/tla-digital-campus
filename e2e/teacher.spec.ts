@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './helpers';
 
 /** Wednesday 2026-12-09, 10:00 Toronto. Seeds are generated around this date. */
 const FIXED_NOW = new Date('2026-12-09T15:00:00Z');
@@ -13,8 +14,7 @@ function trackErrors(page: Page): string[] {
 }
 
 async function enterTeacher(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button', { name: /enter teacher portal/i }).click();
+  await signIn(page, 'Teacher');
   await expect(page.getByRole('heading', { name: 'Good to see you, Sofia' })).toBeVisible();
 }
 

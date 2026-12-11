@@ -1,14 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { loginHeading, signIn } from './helpers';
 
 /** Wednesday 2026-12-09, 10:00 Toronto. Seeds are generated around this date. */
 const FIXED_NOW = new Date('2026-12-09T15:00:00Z');
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function enter(page: Page, portal: 'Admin' | 'Teacher' | 'Student') {
-  await page.goto('/');
-  await page.getByRole('button', { name: `Enter ${portal} Portal` }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await signIn(page, portal);
 }
 
 /** Runs axe on the current page and returns readable violation summaries. */
@@ -67,10 +66,19 @@ const PAGES = {
   ],
 } as const;
 
-test('welcome page has no WCAG A/AA violations found by axe', async ({ page }) => {
+test('login page has no WCAG A/AA violations found by axe', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(loginHeading(page)).toBeVisible();
   expect(await scan(page, '/')).toEqual([]);
+  // Error states: inline field errors, then the form-level message.
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText('Enter your email address.')).toBeVisible();
+  expect(await scan(page, '/ (field errors)')).toEqual([]);
+  await page.getByLabel('Email address').fill('someone@tla-campus.example');
+  await page.getByLabel('Password', { exact: true }).fill('wrong');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'demo account' })).toBeVisible();
+  expect(await scan(page, '/ (wrong credentials)')).toEqual([]);
 });
 
 // One test per page: a slow machine then only stretches each short test instead of pushing a
@@ -99,14 +107,12 @@ test('key dialogs have no WCAG A/AA violations found by axe', async ({ page }) =
   await expect(page.getByRole('dialog')).toBeVisible();
   violations.push(...(await scan(page, 'homework dialog')));
 
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Enter Teacher Portal' }).click();
+  await signIn(page, 'Teacher');
   await page.goto('/teacher/schedule?lesson=ses-emma-completion-demo&complete=1');
   await expect(page.getByRole('dialog')).toBeVisible();
   violations.push(...(await scan(page, 'complete lesson form')));
 
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Enter Admin Portal' }).click();
+  await signIn(page, 'Admin');
   await page.goto('/admin/payments?q=1051');
   await page.getByRole('button', { name: 'Record payment for TLA-INV-1051' }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();

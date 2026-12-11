@@ -1,3 +1,4 @@
+import { PersonAvatar } from '@/components/common/PersonAvatar';
 import { Search, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -192,14 +193,19 @@ export function TeacherStudentsPage() {
                   {rows.map((r) => (
                     <TableRow key={r.student.id}>
                       <TableCell>
-                        <Link
-                          to={`/teacher/students/${r.student.id}`}
-                          className="font-medium text-forest underline-offset-4 hover:underline"
-                        >
-                          {fullName(r.student)}
-                        </Link>
-                        <div className="mt-0.5">
-                          <StudentStatusBadge status={r.student.status} />
+                        <div className="flex items-center gap-3">
+                          <PersonAvatar personId={r.student.id} className="size-9" />
+                          <div className="min-w-0">
+                            <Link
+                              to={`/teacher/students/${r.student.id}`}
+                              className="font-medium text-forest underline-offset-4 hover:underline"
+                            >
+                              {fullName(r.student)}
+                            </Link>
+                            <div className="mt-0.5">
+                              <StudentStatusBadge status={r.student.status} />
+                            </div>
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -227,10 +233,11 @@ export function TeacherStudentsPage() {
                   key={r.student.id}
                   className="relative flex flex-col gap-1 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <PersonAvatar personId={r.student.id} className="size-9" />
                     <Link
                       to={`/teacher/students/${r.student.id}`}
-                      className="font-medium text-forest after:absolute after:inset-0 focus-visible:outline-none"
+                      className="min-w-0 flex-1 font-medium text-forest after:absolute after:inset-0 focus-visible:outline-none"
                     >
                       {fullName(r.student)}
                     </Link>

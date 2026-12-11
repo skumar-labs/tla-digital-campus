@@ -19,7 +19,7 @@ export function RequireRole({ role }: { role: Role }) {
 
   useEffect(() => {
     if (missingPersona) {
-      toast.info('Choose a demo persona to continue.', { id: 'route-guard' });
+      toast.info('Sign in with a demo account to continue.', { id: 'route-guard' });
     } else if (mismatch && current) {
       toast.info(`That page is in the ${PORTAL_LABEL[role]}.`, {
         id: 'route-guard',

@@ -33,15 +33,15 @@ To try the production build: `npm run build`, then `npm run preview`. To host it
 
 ## Using the demo
 
-- **Choose a persona** on the welcome page: Admin, a teacher, or a student.
+- **Sign in with a demo account** on the entry page. Under _Explore the demo_, choose **Admin**, **Teacher** (Sofia Martinez) or **Student** (Emma Wilson) to fill in fictional details, then select **Sign in**. All demo accounts use the password `TLA-demo-2026` (addresses `admin@tla-campus.example`, `sofia.martinez@tla-campus.example`, `emma.wilson@tla-campus.example`). This is a presentation device, not authentication: the check runs in the browser and the password is never stored or sent. _Sign out_ in the avatar menu returns to the sign-in page and keeps all data.
 - **Switch persona at any time** from the avatar menu at the top right. You can switch between the admin, any teacher and any student. All data is kept, and you land on that persona's overview. This is a presentation device, not authentication.
 - **Demo label**: a "Demo environment" badge is always visible.
-- **Reset**: select _Reset demo data_ on the welcome page (or go to Admin → _Demo settings_ → _Reset demo data_) and confirm. This replaces all records (including activity and notifications) with fresh fictional data generated around today's date, and returns the personas to their defaults. Reset before every walkthrough.
+- **Reset**: select _Reset demo data_ on the sign-in page (or go to Admin → _Demo settings_ → _Reset demo data_) and confirm. This replaces all records (including activity and notifications) with fresh fictional data generated around today's date, and returns the personas to their defaults. Reset before every walkthrough.
 - **Stale data**: sample data is generated around the day it was created. If it is more than 2 days old, a banner suggests a reset. Data is never reset automatically.
 - **Admin portal**: the overview's quick actions and figures lead to each task. Every change (a new student, an enrolment, a booked or cancelled class, an approved request, a payment) is visible straight away in the affected teacher's and student's overviews. Conflicting bookings are blocked. Booking outside a teacher's working hours needs an explicit override. Payment reminders are simulated: nothing is sent.
 - **Teacher Portal**: the overview shows the next lesson and the work waiting: lessons to complete and homework to review. Completing a lesson records attendance, topics, notes and optional homework and progress (an internal 1–5 rubric, not an exam score) in one step. A lesson can't be completed twice, before it starts, or by another teacher. Teachers can also review homework, record progress, browse their own students only, and edit their weekly hours. Changes that would leave a booked lesson outside those hours are refused, with the lessons listed. Teachers cannot move or cancel lessons. Online lessons show a simulated room reference, never a real meeting link.
 - **Student Portal**: the overview puts the next lesson first, then homework due, feedback and progress; fees come last. Students can see their classes (with a simulated join for online lessons) and request a new time, either a suggested free slot or their own choice inside the teacher's hours, with a reason. The class only moves once the admin approves. Students can also submit homework as text (one submission, with a confirmation step) and read feedback, follow their progress (an internal 1–5 rubric with charts and a table), and view invoices and payments. Payments are read-only: there is no pay button.
-- **Main demo journey**: Emma Wilson (student) and Sofia Martinez (teacher), Spanish Fluency A1. The welcome page suggests this journey, and the persona menu tags both personas "demo journey". See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+- **Main demo journey**: Emma Wilson (student) and Sofia Martinez (teacher), Spanish Fluency A1. The sign-in shortcuts open these personas, and the persona menu tags both "demo journey". See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 - **Loading**: each screen is loaded on demand, and the rest of a portal is fetched in the background shortly after it opens.
 
 ## Project layout
@@ -69,6 +69,7 @@ Work proceeds one phase at a time with Claude Code, following [docs/BUILD_PHASES
 - Browser-local only: each browser or device has its own copy of the data, and clearing site data erases it.
 - No real authentication, authorization, payments, e-mail or SMS. The role switcher and route guards only keep the demo views consistent.
 - Business rules (rescheduling, availability, fees) are unvalidated assumptions. See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
-- Branding (forest green, ivory, gold and a text wordmark) is provisional, pending the owner's approval.
+- Branding (forest green, ivory, gold and a text wordmark in the app) is provisional, pending the owner's approval. The sign-in page shows the academy logo the owner provided.
+- Profile pictures are illustrated SVG portraits of fictional people, drawn in the app. No photos are used.
 - Accessibility is checked with automated axe scans and a keyboard test (0 violations), but not with screen readers; this is not a WCAG conformance claim. Tested in Chromium only.
 - Production backend, database and hosting choices are deliberately out of scope.
