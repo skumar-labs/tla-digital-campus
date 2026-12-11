@@ -666,3 +666,31 @@ Phase 3:
 - Phase 3: see "Phase 3 verification results" above (331 unit/UI tests, 24 browser tests passed and 2 skipped by design). Development runs had test failures caused by locators and assumptions in the tests, plus one product defect (a stale validation summary); all were fixed before the final run.
 - Phase 4: see "Phase 4 verification results" above (361 unit/UI tests, 35 browser tests passed and 3 skipped by design). Development runs had test failures caused by locators, persona switching and a seed assumption, plus two product defects found in screenshot review (reversed homework due labels, a clipped chart label); all were fixed before the final run.
 - Phase 5: see "Phase 5 verification results" above (365 unit/UI tests; 108 browser tests passed, 6 skipped by design). The baseline run had 5 browser timeouts. During the phase, one final run failed every axe page scan on the persona button, one had a mobile axe timeout, and one had a racy keyboard step. All were fixed (details in the Phase 5 QA report, section 10).
+
+## Sign-in page motion (2026-12-10)
+
+- Added short, calm motion to the sign-in page only (`src/index.css` `login-*` utilities, `LoginPage.tsx`):
+  - staggered fade-and-rise entrance for the logo, heading, form and demo accounts (60 ms steps, 0.5 s each);
+  - the gold arcs draw in, and the centre dot breathes slowly;
+  - the "Hello. Bonjour. Hola." highlight moves from word to word (gold to white; both pass contrast on forest);
+  - the Sign in arrow nudges on hover, and the demo-account cards lift on hover (the chosen card's icon grows);
+  - field errors fade in, and the form-level error shakes once on each failed attempt.
+- Reduced motion: the global rule now also zeroes animation delays and limits iterations to 1, so looping accents stop.
+- Verification (actual):
+  - typecheck, lint and prettier pass, and the build succeeds;
+  - full e2e: 126 passed, 8 skipped;
+  - unit tests: the first run had 1 failure (the failing test name was not captured); the rerun passed 388/388;
+  - in an earlier run of the login, a11y and foundation specs, the mobile login test failed once. It passed alone, and `login.spec.ts --repeat-each=3` passed 54/54.
+- Screenshots at 1440 and 390 were reviewed (entrance frame, settled state, hover). There were no console errors and no overflow.
+- Not committed.
+- Follow-up: the desktop branding panel now has animated circles (`src/features/welcome/AmbientCircles.tsx`):
+  - eight gold rings, discs and dots drift slowly and shift with the mouse (parallax);
+  - a gold ring with a dot follows the cursor while it is over the panel;
+  - the circles are decorative (`aria-hidden`) and do not catch pointer events;
+  - mouse effects are skipped for touch input and for reduced-motion users;
+  - the circles are positioned away from the panel text.
+  - Verification (actual):
+    - typecheck, lint, prettier and the build pass;
+    - unit tests: 388/388;
+    - login, a11y and foundation e2e: 90 passed, 4 skipped;
+    - screenshots at 1440 with the cursor in two positions: no console errors, no overflow.

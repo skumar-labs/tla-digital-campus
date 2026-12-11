@@ -5,6 +5,7 @@ import { ROLE_HOME } from '@/app/navigation';
 import logoUrl from '@/assets/tla-logo.webp';
 import { ResetDemoDialog } from '@/components/common/ResetDemoDialog';
 import { DemoBadge } from '@/components/layout/Brand';
+import { AmbientCircles } from '@/features/welcome/AmbientCircles';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import {
@@ -37,9 +38,19 @@ function Linework({ className }: { className?: string }) {
       stroke="currentColor"
     >
       {[120, 180, 240, 300, 360, 420].map((r, i) => (
-        <circle key={r} cx="600" cy="600" r={r} strokeWidth="1" opacity={0.42 - i * 0.05} />
+        <circle
+          key={r}
+          cx="600"
+          cy="600"
+          r={r}
+          strokeWidth="1"
+          opacity={0.42 - i * 0.05}
+          pathLength={1}
+          className="login-draw"
+          style={{ animationDelay: `${150 + i * 110}ms` }}
+        />
       ))}
-      <circle cx="600" cy="600" r="6" fill="currentColor" stroke="none" opacity="0.5" />
+      <circle cx="600" cy="600" r="6" fill="currentColor" stroke="none" className="login-breathe" />
     </svg>
   );
 }
@@ -62,9 +73,31 @@ function AcademyLogo({ className }: { className?: string }) {
   );
 }
 
+/** "Hello. Bonjour. Hola." with a slow highlight that moves from word to word. */
+function Greeting({ className }: { className?: string }) {
+  const words = [
+    { text: 'Hello.', lang: undefined },
+    { text: 'Bonjour.', lang: 'fr' },
+    { text: 'Hola.', lang: 'es' },
+  ];
+  return (
+    <p className={cn('tracking-wide text-gold', className)}>
+      {words.map((w, i) => (
+        <span key={w.text} lang={w.lang} className="login-greet" style={{ animationDelay: `${i * 2}s` }}>
+          {w.text}
+          {i < words.length - 1 ? ' ' : ''}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** Staggered entrance delay for the sign-in column. */
+const rise = (step: number) => ({ animationDelay: `${step * 60}ms` });
+
 function BrandLockup() {
   return (
-    <div className="relative flex items-center gap-3">
+    <div className="login-fade relative flex items-center gap-3">
       <span className="font-serif text-[1.75rem] font-semibold tracking-tight text-white">TLA</span>
       <span aria-hidden className="h-8 w-px bg-gold/60" />
       <span className="flex flex-col leading-tight">
@@ -94,6 +127,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<DemoSignInErrors>({});
   const [selected, setSelected] = useState<Role | null>(null);
+  // Counts failed attempts so the form message replays its shake each time.
+  const [attempt, setAttempt] = useState(0);
   const submitRef = useRef<HTMLButtonElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -115,6 +150,7 @@ export function LoginPage() {
     const result = checkDemoSignIn(email, password);
     if (!result.ok) {
       setErrors(result.errors);
+      setAttempt((n) => n + 1);
       // Move focus to the first field that needs attention.
       if (result.errors.email) emailRef.current?.focus();
       else if (result.errors.password) passwordRef.current?.focus();
@@ -134,17 +170,22 @@ export function LoginPage() {
     <div className="min-h-dvh bg-ivory lg:grid lg:grid-cols-[46fr_54fr]">
       {/* Desktop branding panel */}
       <aside className="relative hidden overflow-hidden bg-forest text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+        <AmbientCircles />
         <Linework className="-bottom-6 -right-6 size-[34rem] xl:size-[40rem]" />
         <BrandLockup />
         <div className="relative max-w-md">
-          <span aria-hidden className="mb-6 block h-px w-12 bg-gold" />
-          <p className="mb-6 text-sm tracking-wide text-gold">
-            Hello. <span lang="fr">Bonjour.</span> <span lang="es">Hola.</span>
-          </p>
-          <p className="font-serif text-[2.75rem] font-semibold leading-[1.1] tracking-tight xl:text-5xl">
+          <span aria-hidden className="login-rule mb-6 block h-px w-12 bg-gold" />
+          <Greeting className="login-rise mb-6 text-sm" />
+          <p
+            className="login-rise font-serif text-[2.75rem] font-semibold leading-[1.1] tracking-tight xl:text-5xl"
+            style={rise(2)}
+          >
             Your language journey starts here.
           </p>
-          <p className="mt-5 max-w-sm text-base leading-relaxed text-sidebar-foreground/85">
+          <p
+            className="login-rise mt-5 max-w-sm text-base leading-relaxed text-sidebar-foreground/85"
+            style={rise(4)}
+          >
             One connected space for students, educators and academy excellence.
           </p>
         </div>
@@ -158,9 +199,7 @@ export function LoginPage() {
         <header className="relative overflow-hidden bg-forest px-6 pb-6 pt-5 text-white lg:hidden">
           <Linework className="-bottom-24 -right-20 size-72 opacity-80" />
           <div className="relative flex items-center justify-between gap-3">
-            <p className="text-xs tracking-wide text-gold">
-              Hello. <span lang="fr">Bonjour.</span> <span lang="es">Hola.</span>
-            </p>
+            <Greeting className="text-xs" />
             <DemoBadge className="shrink-0" />
           </div>
           <p className="relative mt-1.5 max-w-xs font-serif text-2xl font-semibold leading-snug">
@@ -172,16 +211,27 @@ export function LoginPage() {
 
         <main id="main" className="flex flex-1 items-center justify-center px-6 py-9 sm:px-10 lg:py-8">
           <div className="w-full max-w-[400px]">
-            <AcademyLogo className="mb-6 w-44 sm:w-52" />
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
+            <AcademyLogo className="login-fade mb-6 w-44 sm:w-52" />
+            <p className="login-rise text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
               Welcome to your campus
             </p>
-            <h1 className="mt-3 font-serif text-[2rem] font-semibold leading-tight tracking-tight text-forest">
+            <h1
+              style={rise(1)}
+              className="login-rise mt-3 font-serif text-[2rem] font-semibold leading-tight tracking-tight text-forest"
+            >
               Welcome back
             </h1>
-            <p className="mt-2 text-muted-foreground">Sign in to continue your journey.</p>
+            <p style={rise(2)} className="login-rise mt-2 text-muted-foreground">
+              Sign in to continue your journey.
+            </p>
 
-            <form noValidate onSubmit={onSubmit} className="mt-8 flex flex-col gap-5" aria-label="Sign in">
+            <form
+              noValidate
+              onSubmit={onSubmit}
+              style={rise(3)}
+              className="login-rise mt-8 flex flex-col gap-5"
+              aria-label="Sign in"
+            >
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={ids.email}>Email address</Label>
                 <Input
@@ -203,7 +253,7 @@ export function LoginPage() {
                   }}
                 />
                 {errors.email && (
-                  <p id={ids.emailError} className="text-[0.8125rem] text-danger">
+                  <p id={ids.emailError} className="login-fade text-[0.8125rem] text-danger">
                     {errors.email}
                   </p>
                 )}
@@ -242,7 +292,7 @@ export function LoginPage() {
                   </button>
                 </div>
                 {errors.password && (
-                  <p id={ids.passwordError} className="text-[0.8125rem] text-danger">
+                  <p id={ids.passwordError} className="login-fade text-[0.8125rem] text-danger">
                     {errors.password}
                   </p>
                 )}
@@ -250,20 +300,24 @@ export function LoginPage() {
 
               {errors.form && (
                 <p
+                  key={attempt}
                   role="alert"
-                  className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 text-[0.8125rem] text-danger"
+                  className="login-shake rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 text-[0.8125rem] text-danger"
                 >
                   {errors.form}
                 </p>
               )}
 
-              <Button ref={submitRef} type="submit" className="mt-1 h-11 text-[0.9375rem]">
+              <Button ref={submitRef} type="submit" className="group mt-1 h-11 text-[0.9375rem]">
                 Sign in
-                <ArrowRight aria-hidden />
+                <ArrowRight
+                  aria-hidden
+                  className="transition-transform duration-200 group-hover:translate-x-1"
+                />
               </Button>
             </form>
 
-            <section aria-labelledby="explore-demo" className="mt-9">
+            <section aria-labelledby="explore-demo" style={rise(5)} className="login-rise mt-9">
               <div className="relative flex items-center gap-3">
                 <span aria-hidden className="h-px flex-1 bg-border" />
                 <h2
@@ -282,13 +336,20 @@ export function LoginPage() {
                     onClick={() => fill(account)}
                     aria-pressed={selected === account.role}
                     className={cn(
-                      'flex min-h-11 flex-col items-center gap-1 rounded-md border bg-card px-2 py-2.5 text-center transition-colors hover:border-forest/40 hover:bg-forest-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-4',
+                      'flex min-h-11 flex-col items-center gap-1 rounded-md border bg-card px-2 py-2.5 text-center transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-raised active:translate-y-0 hover:border-forest/40 hover:bg-forest-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-4',
                       selected === account.role
                         ? 'border-forest bg-forest-soft text-forest'
                         : 'border-border text-foreground',
                     )}
                   >
-                    <span className="text-forest">{ROLE_ICON[account.role]}</span>
+                    <span
+                      className={cn(
+                        'text-forest transition-transform duration-200',
+                        selected === account.role && 'scale-125',
+                      )}
+                    >
+                      {ROLE_ICON[account.role]}
+                    </span>
                     <span className="text-sm font-medium">{account.label}</span>
                     <span className="text-[0.6875rem] leading-tight text-muted-foreground">
                       {account.personaName}

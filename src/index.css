@@ -134,7 +134,123 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* Sign-in page motion: short, calm entrances and a few ambient accents. Durations are
+   kept brief so content settles quickly; reduced-motion users get the final state. */
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes login-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes login-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes login-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.8);
+    opacity: 0.25;
+  }
+}
+@keyframes login-greet {
+  0%,
+  22%,
+  100% {
+    color: var(--color-gold);
+  }
+  8%,
+  14% {
+    color: #fff;
+  }
+}
+@keyframes login-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes login-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(6px, -14px) scale(1.04);
+  }
+  66% {
+    transform: translate(-8px, 8px) scale(0.97);
+  }
+}
+@keyframes login-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@utility login-rise {
+  animation: login-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility login-fade {
+  animation: login-fade 0.6s ease-out both;
+}
+@utility login-draw {
+  stroke-dasharray: 1;
+  animation: login-draw 1.6s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+@utility login-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: login-breathe 4s ease-in-out infinite;
+}
+@utility login-greet {
+  animation: login-greet 6s ease-in-out infinite;
+}
+@utility login-rule {
+  transform-origin: left;
+  animation: login-rule 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility login-float {
+  animation: login-float 10s ease-in-out infinite;
+}
+@utility login-shake {
+  animation: login-shake 0.35s ease-in-out;
 }
